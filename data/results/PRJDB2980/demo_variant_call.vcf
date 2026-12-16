@@ -1,0 +1,5 @@
+##fileformat=VCFv4.2
+##source=SeqTrack-teaching-simulation
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+sim_segment	17	.	G	A	98	PASS	DP=51
+sim_segment	93	.	T	C	96	PASS	DP=48

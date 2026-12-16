@@ -1,0 +1,9 @@
+Flask==3.1.2
+Flask-RESTful==0.3.10
+psycopg[binary]==3.2.12
+PyJWT==2.10.1
+python-dotenv==1.1.1
+PyYAML==6.0.3
+waitress==3.0.2
+gunicorn==23.0.0; platform_system != "Windows"
+pytest==8.4.2

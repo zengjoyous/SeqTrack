@@ -1,0 +1,125 @@
+{
+  "generated_at": "2026-11-28T12:13:06.526748+00:00",
+  "openapi_version": "3.0.3",
+  "operation_count": 28,
+  "local_reference_count": 220,
+  "all_local_references_resolve": true,
+  "all_operations_have_summaries_and_responses": true,
+  "matches_flask_methods_and_paths": true,
+  "path_comparison": "OpenAPI and Flask URI templates are identical after normalizing placeholder spelling such as projectId/project_id",
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/analysis-runs"
+    },
+    {
+      "method": "POST",
+      "path": "/analysis-runs"
+    },
+    {
+      "method": "GET",
+      "path": "/analysis-runs/{runid}"
+    },
+    {
+      "method": "POST",
+      "path": "/analysis-runs/{runid}/completion"
+    },
+    {
+      "method": "GET",
+      "path": "/analysis-runs/{runid}/events"
+    },
+    {
+      "method": "POST",
+      "path": "/analysis-runs/{runid}/fail"
+    },
+    {
+      "method": "GET",
+      "path": "/analysis-runs/{runid}/provenance"
+    },
+    {
+      "method": "POST",
+      "path": "/analysis-runs/{runid}/retry"
+    },
+    {
+      "method": "POST",
+      "path": "/analysis-runs/{runid}/review"
+    },
+    {
+      "method": "POST",
+      "path": "/analysis-runs/{runid}/start"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/login"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/me"
+    },
+    {
+      "method": "GET",
+      "path": "/files/{fileid}/download"
+    },
+    {
+      "method": "GET",
+      "path": "/health"
+    },
+    {
+      "method": "GET",
+      "path": "/import-batches"
+    },
+    {
+      "method": "GET",
+      "path": "/projects"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}/files"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}/libraries"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}/samples"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}/sequencing-runs"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}/staging-files"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}/stats"
+    },
+    {
+      "method": "GET",
+      "path": "/samples/{sampleid}"
+    },
+    {
+      "method": "GET",
+      "path": "/samples/{sampleid}/files"
+    },
+    {
+      "method": "GET",
+      "path": "/samples/{sampleid}/qc"
+    },
+    {
+      "method": "POST",
+      "path": "/samples/{sampleid}/qc"
+    },
+    {
+      "method": "GET",
+      "path": "/workflows"
+    }
+  ],
+  "scope_note": "Structural checks and exact Flask method/path comparison; this is not a live HTTP contract test for every response schema."
+}

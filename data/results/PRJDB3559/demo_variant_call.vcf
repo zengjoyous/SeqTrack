@@ -1,0 +1,6 @@
+##fileformat=VCFv4.2
+##source=SeqTrack-teaching-simulation
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Teaching simulated depth">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+sim_chr1	101	.	A	G	99	PASS	DP=42
+sim_chr1	208	.	C	T	95	PASS	DP=37

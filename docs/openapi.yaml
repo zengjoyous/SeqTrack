@@ -1,0 +1,3905 @@
+openapi: 3.0.3
+info:
+  title: SeqTrack P08 API
+  version: 1.4.0
+  description: '测序样本、文件、流程版本与分析运行追踪接口。PostgreSQL 是唯一权威业务存储。
+
+    除登录和健康检查外，所有接口需要 `Authorization: Bearer <JWT>`。
+
+    成功响应为 `{data: ...}`，分页列表另有 `meta`；错误为 `{error: {code, message}}`。
+
+    除显式列出的登录接口外，所有路径均可能返回 401。ID 为整数；时间为 ISO 8601 字符串。
+
+    每个操作的 `x-permission` 写明后端要求的角色；示例取自 `scripts/capture_api_examples.py` 在演示部署上的一次真实调用（列表只保留前两项，令牌和口令已隐去）。
+
+    '
+servers:
+- url: /api/v1
+  description: 开发代理或同源 Nginx 部署
+tags:
+- name: Auth
+  description: 身份认证
+- name: Projects
+  description: 项目及关联资源
+- name: Samples
+  description: 样本、文件和质控
+- name: Runs
+  description: 分析运行、状态与来源链
+- name: Workflows
+  description: 不可变流程版本
+- name: Imports
+  description: ENA 导入批次审计
+- name: Uploads
+  description: 实验室文件上传（真实格式校验）
+- name: Lab
+  description: 实验室成员与项目成员管理
+- name: Admin
+  description: 系统管理员：账号管理
+- name: System
+  description: 服务健康
+paths:
+  /auth/login:
+    post:
+      tags:
+      - Auth
+      summary: 使用用户名和密码登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              username: zhouting
+              password: <SEED_LAB_PASSWORD>
+      responses:
+        '200':
+          description: 返回有效期 8 小时的 JWT 和用户
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        token:
+                          type: string
+                          example: <JWT>
+                        user:
+                          $ref: '#/components/schemas/User'
+              example:
+                data:
+                  token: <redacted>
+                  user:
+                    user_id: 5
+                    username: zhouting
+                    display_name: 周婷
+                    lab_title: 实验技术员
+                    system_role: member
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: 用户名或密码错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-permission: 公开
+  /auth/me:
+    get:
+      tags:
+      - Auth
+      summary: 返回当前有效用户
+      responses:
+        '200':
+          description: 当前登录用户
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+              example:
+                data:
+                  user_id: 5
+                  username: zhouting
+                  display_name: 周婷
+                  lab_title: 实验技术员
+                  research_focus: 样本接收、文库制备与上机前质控；登记 QC 和原始数据
+                  system_role: member
+                  memberships:
+                  - project_id: 1
+                    accession: PRJDB2980
+                    role: maintainer
+                  - project_id: 25
+                    accession: PRJDB3559
+                    role: maintainer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-permission: 任何已登录用户
+  /health:
+    get:
+      tags:
+      - System
+      summary: 检查 HTTP 服务和数据库连接
+      security: []
+      responses:
+        '200':
+          description: 数据库 SELECT 1 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        status:
+                          type: string
+                          example: ok
+              example:
+                data:
+                  status: ok
+        '500':
+          $ref: '#/components/responses/InternalError'
+      x-permission: 公开
+  /projects:
+    get:
+      tags:
+      - Projects
+      summary: 列出当前用户有权限的项目及项目级汇总
+      responses:
+        '200':
+          description: 按 accession 排序的项目列表，不分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Project'
+              example:
+                data:
+                - project_id: 1
+                  accession: PRJDB2980
+                  title: Genome resequencing of laboratory-evolved antibiotic resistant Escherichia coli
+                  description: Public ENA study metadata. Local analysis overlays are separately marked as teaching
+                    simulations.
+                  record_origin: public_ena
+                  role: maintainer
+                  sample_count: 12
+                  qc_passed_count: 8
+                  qc_failed_count: 2
+                  file_count: 51
+                  analysis_run_count: 9
+                - project_id: 25
+                  accession: PRJDB3559
+                  title: SA suppresses JA-responsive gene expression through the transcription cofactor NPR1.
+                  description: Public ENA study metadata. Local analysis overlays are separately marked as teaching
+                    simulations.
+                  record_origin: public_ena
+                  role: maintainer
+                  sample_count: 12
+                  qc_passed_count: 9
+                  qc_failed_count: 2
+                  file_count: 65
+                  analysis_run_count: 27
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-permission: 任何已登录用户（只返回自己所在的项目）
+    post:
+      tags:
+      - Projects
+      summary: 新建实验室项目（课题组长 pi 或管理员）；新建者在同一事务中成为负责人
+      description: '编号由服务器按年份顺序分配，形如 `LAB-2026-001`，`record_origin` 为 `lab_project`。
+
+        `sample_ids` 中的样本必须来自调用者担任负责人的项目（管理员不受此限），否则 403 `SAMPLE_NOT_SHAREABLE`。
+
+        非 pi / admin 调用返回 403 `PI_REQUIRED`。
+
+        '
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - title
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                  example: 拟南芥干旱胁迫转录组
+                description:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+                sample_ids:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: integer
+                    minimum: 1
+                  default: []
+            example:
+              title: 拟南芥干旱胁迫转录组
+              description: Col-0 幼苗干旱处理 0/3/6 天叶片
+              sample_ids:
+              - 25
+      responses:
+        '201':
+          description: 已建立的项目，调用者的角色为 owner
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Project'
+              example:
+                data:
+                  project_id: 53
+                  accession: LAB-2026-005
+                  title: 拟南芥干旱胁迫转录组
+                  description: Col-0 幼苗干旱处理 0/3/6 天叶片
+                  record_origin: lab_project
+                  created_by: 1
+                  created_at: '2026-12-16T07:59:50.703706-06:00'
+                  role: owner
+                  sample_count: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 课题组长（pi）或系统管理员
+  /samples:
+    get:
+      tags:
+      - Samples
+      summary: 列出调用者可以加入其他项目的样本（其负责项目中的样本；管理员为全部）
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: search
+        in: query
+        schema:
+          type: string
+          maxLength: 100
+        description: 登录号、别名、标题或物种的包含匹配
+      responses:
+        '200':
+          description: 按 external_accession 排序；`projects` 为样本当前所在项目的编号
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          sample_id:
+                            type: integer
+                          external_accession:
+                            type: string
+                          sample_alias:
+                            type: string
+                            nullable: true
+                          scientific_name:
+                            type: string
+                          qc_status:
+                            type: string
+                          projects:
+                            type: array
+                            items:
+                              type: string
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+              example:
+                data:
+                - sample_id: 25
+                  external_accession: SAMD00026859
+                  sample_alias: SAMD00026859
+                  scientific_name: Arabidopsis thaliana
+                  qc_status: passed
+                  projects:
+                  - LAB-2026-001
+                  - LAB-2026-002
+                - sample_id: 26
+                  external_accession: SAMD00026860
+                  sample_alias: SAMD00026860
+                  scientific_name: Arabidopsis thaliana
+                  qc_status: passed
+                  projects:
+                  - LAB-2026-001
+                  - LAB-2026-002
+                meta:
+                  page: 1
+                  page_size: 2
+                  total: 12
+                  total_pages: 6
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-permission: 任何已登录用户（只返回自己担任负责人的项目中的样本；管理员为全部）
+  /projects/{projectId}:
+    get:
+      tags:
+      - Projects
+      summary: 查询单个项目详情和汇总
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 项目详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Project'
+              example:
+                data:
+                  project_id: 25
+                  accession: PRJDB3559
+                  title: SA suppresses JA-responsive gene expression through the transcription cofactor NPR1.
+                  description: Public ENA study metadata. Local analysis overlays are separately marked as teaching
+                    simulations.
+                  record_origin: public_ena
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                  created_by: null
+                  role: maintainer
+                  sample_count: 12
+                  qc_passed_count: 9
+                  qc_failed_count: 2
+                  file_count: 65
+                  analysis_run_count: 27
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 项目成员（查看者及以上）
+  /projects/{projectId}/samples:
+    get:
+      tags:
+      - Projects
+      - Samples
+      summary: 筛选项目样本并返回文库、测序、文件和最近分析计数
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: qc_status
+        in: query
+        schema:
+          type: string
+          enum:
+          - not_assessed
+          - passed
+          - failed
+        description: 教学模拟 QC 的当前判定
+      - name: scientific_name
+        in: query
+        schema:
+          type: string
+          maxLength: 150
+        example: Arabidopsis thaliana
+      - name: search
+        in: query
+        schema:
+          type: string
+          maxLength: 100
+        description: 样本登录号、别名或标题的不区分大小写包含匹配
+      responses:
+        '200':
+          description: 按 external_accession、sample_id 确定排序
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SampleListResponse'
+              example:
+                data:
+                - sample_id: 25
+                  external_accession: SAMD00026859
+                  sample_alias: SAMD00026859
+                  sample_title: Col-0_24 h_JA_1
+                  scientific_name: Arabidopsis thaliana
+                  tax_id: 3702
+                  collection_date: null
+                  country: null
+                  qc_status: passed
+                  qc_record_origin: teaching_simulation
+                  record_origin: public_ena
+                  library_count: 1
+                  sequencing_run_count: 1
+                  file_count: 43
+                  latest_analysis_status: succeeded
+                - sample_id: 26
+                  external_accession: SAMD00026860
+                  sample_alias: SAMD00026860
+                  sample_title: Col-0_24 h_JA_2
+                  scientific_name: Arabidopsis thaliana
+                  tax_id: 3702
+                  collection_date: null
+                  country: null
+                  qc_status: passed
+                  qc_record_origin: teaching_simulation
+                  record_origin: public_ena
+                  library_count: 1
+                  sequencing_run_count: 1
+                  file_count: 1
+                  latest_analysis_status: failed
+                meta:
+                  page: 1
+                  page_size: 5
+                  total: 9
+                  total_pages: 2
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 项目成员（查看者及以上）
+    post:
+      tags:
+      - Projects
+      - Samples
+      summary: 把已有样本加入项目（项目负责人或管理员）；已在项目中的样本被忽略
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - sample_ids
+              properties:
+                sample_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: integer
+                    minimum: 1
+            example:
+              sample_ids:
+              - 26
+      responses:
+        '200':
+          description: 新加入与已存在的样本数
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        project_id:
+                          type: integer
+                        added:
+                          type: integer
+                        already_present:
+                          type: integer
+              example:
+                data:
+                  project_id: 53
+                  added: 1
+                  already_present: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 项目负责人或系统管理员；样本须来自调用者负责的项目
+  /projects/{projectId}/libraries:
+    get:
+      tags:
+      - Projects
+      summary: 查询项目内文库制备
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: library_layout
+        in: query
+        schema:
+          type: string
+          enum:
+          - SINGLE
+          - PAIRED
+      responses:
+        '200':
+          description: 文库及关联样本登录号
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryListResponse'
+              example:
+                data:
+                - library_id: 25
+                  sample_id: 25
+                  experiment_accession: DRX028038
+                  library_strategy: RNA-Seq
+                  library_layout: SINGLE
+                  record_origin: public_ena
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                  sample_accession: SAMD00026859
+                - library_id: 26
+                  sample_id: 26
+                  experiment_accession: DRX028039
+                  library_strategy: RNA-Seq
+                  library_layout: SINGLE
+                  record_origin: public_ena
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                  sample_accession: SAMD00026860
+                meta:
+                  page: 1
+                  page_size: 2
+                  total: 12
+                  total_pages: 6
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 项目成员（查看者及以上）
+  /projects/{projectId}/sequencing-runs:
+    get:
+      tags:
+      - Projects
+      summary: 查询项目内测序运行
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - planned
+          - running
+          - completed
+          - failed
+      - name: instrument_platform
+        in: query
+        schema:
+          type: string
+        example: ILLUMINA
+      responses:
+        '200':
+          description: 按 run_accession 排序的真实测序元数据
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SequencingRunListResponse'
+              example:
+                data:
+                - sequencing_run_id: 25
+                  library_id: 25
+                  run_accession: DRR031036
+                  instrument_platform: ILLUMINA
+                  instrument_model: Illumina Genome Analyzer IIx
+                  first_public: '2020-09-14'
+                  status: completed
+                  record_origin: public_ena
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                  experiment_accession: DRX028038
+                  sample_id: 25
+                - sequencing_run_id: 26
+                  library_id: 26
+                  run_accession: DRR031037
+                  instrument_platform: ILLUMINA
+                  instrument_model: Illumina Genome Analyzer IIx
+                  first_public: '2020-09-14'
+                  status: completed
+                  record_origin: public_ena
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                  experiment_accession: DRX028039
+                  sample_id: 26
+                meta:
+                  page: 1
+                  page_size: 2
+                  total: 12
+                  total_pages: 6
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 项目成员（查看者及以上）
+  /projects/{projectId}/files:
+    get:
+      tags:
+      - Projects
+      summary: 按格式和来源查询项目文件
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/FileFormat'
+      - $ref: '#/components/parameters/RecordOrigin'
+      responses:
+        '200':
+          description: 项目内去重的文件元数据
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileListResponse'
+              example:
+                data:
+                - file_id: 37
+                  file_name: DRR031036.fastq.gz
+                  storage_uri: https://ftp.sra.ebi.ac.uk/vol1/fastq/DRR031/DRR031036/DRR031036.fastq.gz
+                  file_format: FASTQ
+                  size_bytes: 381288180
+                  checksum_algorithm: MD5
+                  checksum_value: cd49d74e7e171f43227e5e749471d715
+                  is_remote: true
+                  record_origin: public_ena
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                  uploaded_by: null
+                  format_check: null
+                  sequencing_run_id: 25
+                  uploaded_by_name: null
+                - file_id: 38
+                  file_name: DRR031037.fastq.gz
+                  storage_uri: https://ftp.sra.ebi.ac.uk/vol1/fastq/DRR031/DRR031037/DRR031037.fastq.gz
+                  file_format: FASTQ
+                  size_bytes: 553136963
+                  checksum_algorithm: MD5
+                  checksum_value: d169aa3bb31ef7cf62699eb4eae418f2
+                  is_remote: true
+                  record_origin: public_ena
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                  uploaded_by: null
+                  format_check: null
+                  sequencing_run_id: 26
+                  uploaded_by_name: null
+                meta:
+                  page: 1
+                  page_size: 2
+                  total: 65
+                  total_pages: 33
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 项目成员（查看者及以上）
+  /projects/{projectId}/staging-files:
+    get:
+      tags:
+      - Projects
+      summary: 列出可用于教学完成流程的项目暂存文件
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 最多50个文件，含实际大小、SHA256和格式；均为教学模拟输出
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StagingFileListResponse'
+              example:
+                data:
+                - file_name: teaching_qc_report.html
+                  size_bytes: 224
+                  checksum_algorithm: SHA256
+                  checksum_value: 83645117035bc69fdb6bf01a35f8c61be8cec7014ccb2dcad5ed55205444a54c
+                  file_format: HTML
+                  record_origin: teaching_simulation
+                - file_name: teaching_variant_output.vcf
+                  size_bytes: 131
+                  checksum_algorithm: SHA256
+                  checksum_value: f78d5390f2b0e84f42b5ff75fdced94e0b6f5f1493e052179852414d72f17297
+                  file_format: VCF
+                  record_origin: teaching_simulation
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 项目维护者及以上
+  /projects/{projectId}/stats:
+    get:
+      tags:
+      - Projects
+      summary: 项目状态、审核与流程版本统计
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 查询时计算的派生结果，不是缓存
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectStatsResponse'
+              example:
+                data:
+                  awaiting_review_count: 6
+                  status_counts:
+                  - status: created
+                    count: 3
+                  - status: failed
+                    count: 6
+                  review_counts:
+                  - review_status: approved
+                    count: 8
+                  - review_status: pending
+                    count: 16
+                  workflow_summary:
+                  - project_id: 25
+                    project_accession: PRJDB3559
+                    workflow_version_id: 6
+                    workflow_name: count-summary
+                    version: 1.0.0
+                    run_count: 1
+                    succeeded_count: 1
+                    failed_count: 0
+                    success_rate_percent: 100
+                  - project_id: 25
+                    project_accession: PRJDB3559
+                    workflow_version_id: 4
+                    workflow_name: fastq-qc
+                    version: 1.0.0
+                    run_count: 9
+                    succeeded_count: 7
+                    failed_count: 0
+                    success_rate_percent: 77.8
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 项目成员（查看者及以上）
+  /samples/{sampleId}:
+    get:
+      tags:
+      - Samples
+      summary: 查询样本、可访问项目、文库及其测序运行
+      parameters:
+      - $ref: '#/components/parameters/SampleId'
+      responses:
+        '200':
+          description: 样本完整档案
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SampleDetailResponse'
+              example:
+                data:
+                  sample:
+                    sample_id: 25
+                    external_namespace: ENA
+                    external_accession: SAMD00026859
+                    sample_alias: SAMD00026859
+                    sample_title: Col-0_24 h_JA_1
+                    scientific_name: Arabidopsis thaliana
+                    tax_id: 3702
+                    collection_date: null
+                    country: null
+                    qc_status: passed
+                    qc_record_origin: teaching_simulation
+                    record_origin: public_ena
+                    created_at: '2026-12-16T07:45:56.396994-06:00'
+                    updated_at: '2026-12-16T07:59:34.982867-06:00'
+                    library_count: 1
+                    sequencing_run_count: 1
+                    file_count: 43
+                    latest_analysis_status: succeeded
+                  projects:
+                  - project_id: 25
+                    accession: PRJDB3559
+                    title: SA suppresses JA-responsive gene expression through the transcription cofactor NPR1.
+                    role: maintainer
+                  libraries:
+                  - library_id: 25
+                    sample_id: 25
+                    experiment_accession: DRX028038
+                    library_strategy: RNA-Seq
+                    library_layout: SINGLE
+                    record_origin: public_ena
+                    created_at: '2026-12-16T07:45:56.396994-06:00'
+                    sequencing_runs:
+                    - sequencing_run_id: 25
+                      library_id: 25
+                      run_accession: DRR031036
+                      instrument_platform: ILLUMINA
+                      instrument_model: Illumina Genome Analyzer IIx
+                      first_public: '2020-09-14'
+                      status: completed
+                      record_origin: public_ena
+                      created_at: '2026-12-16T07:45:56.396994-06:00'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 包含该样本的任一项目的成员
+  /samples/{sampleId}/files:
+    get:
+      tags:
+      - Samples
+      summary: 查询样本文件元数据
+      parameters:
+      - $ref: '#/components/parameters/SampleId'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/FileFormat'
+      - $ref: '#/components/parameters/RecordOrigin'
+      responses:
+        '200':
+          description: 按 file_id 排序；is_remote=true 仅代表保存公开远程引用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileListResponse'
+              example:
+                data:
+                - file_id: 37
+                  file_name: DRR031036.fastq.gz
+                  storage_uri: https://ftp.sra.ebi.ac.uk/vol1/fastq/DRR031/DRR031036/DRR031036.fastq.gz
+                  file_format: FASTQ
+                  size_bytes: 381288180
+                  checksum_algorithm: MD5
+                  checksum_value: cd49d74e7e171f43227e5e749471d715
+                  is_remote: true
+                  record_origin: public_ena
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                  uploaded_by: null
+                  format_check: null
+                  sequencing_run_id: 25
+                  uploaded_by_name: null
+                - file_id: 61
+                  file_name: demo_variant_call.vcf
+                  storage_uri: results/PRJDB3559/demo_variant_call.vcf
+                  file_format: VCF
+                  size_bytes: 240
+                  checksum_algorithm: SHA256
+                  checksum_value: 5b139149c7d36a851ce8c1fe94a6553f2b304923a7b6996673819ea5d71cac6d
+                  is_remote: false
+                  record_origin: teaching_simulation
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                  uploaded_by: null
+                  format_check: null
+                  sequencing_run_id: null
+                  uploaded_by_name: null
+                meta:
+                  page: 1
+                  page_size: 20
+                  total: 43
+                  total_pages: 3
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 包含该样本的任一项目的成员
+  /samples/{sampleId}/qc:
+    get:
+      tags:
+      - Samples
+      summary: 查询样本质控测量
+      parameters:
+      - $ref: '#/components/parameters/SampleId'
+      responses:
+        '200':
+          description: 按测量时间倒序排列，包含单位和记录来源
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QcListResponse'
+              example:
+                data:
+                - qc_measurement_id: 138
+                  sample_id: 25
+                  sequencing_run_id: null
+                  analysis_run_id: null
+                  metric_name: concentration
+                  metric_value: 42.5
+                  unit: ng/uL
+                  qc_status: passed
+                  measured_by: 5
+                  measured_at: '2026-12-16T07:59:34.982867-06:00'
+                  record_origin: teaching_simulation
+                  measured_by_name: 周婷
+                - qc_measurement_id: 133
+                  sample_id: 25
+                  sequencing_run_id: null
+                  analysis_run_id: null
+                  metric_name: concentration
+                  metric_value: 42.5
+                  unit: ng/uL
+                  qc_status: passed
+                  measured_by: 5
+                  measured_at: '2026-12-16T07:59:29.469482-06:00'
+                  record_origin: teaching_simulation
+                  measured_by_name: 周婷
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 包含该样本的任一项目的成员
+    post:
+      tags:
+      - Samples
+      summary: 项目维护者或负责人登记一条教学模拟 QC 并更新样本当前 QC
+      parameters:
+      - $ref: '#/components/parameters/SampleId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QcRequest'
+            example:
+              project_id: 25
+              metric_name: concentration
+              metric_value: 42.5
+              unit: ng/uL
+              qc_status: passed
+      responses:
+        '201':
+          description: 测量与样本当前状态在同一事务中保存
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QcResponse'
+              example:
+                data:
+                  qc_measurement_id: 143
+                  sample_id: 25
+                  sequencing_run_id: null
+                  analysis_run_id: null
+                  metric_name: concentration
+                  metric_value: 42.5
+                  unit: ng/uL
+                  qc_status: passed
+                  measured_by: 5
+                  measured_at: '2026-12-16T07:59:50.408619-06:00'
+                  record_origin: teaching_simulation
+                  measured_by_name: 周婷
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 所选项目的维护者及以上
+  /workflows:
+    get:
+      tags:
+      - Workflows
+      summary: 查询可引用的流程定义版本
+      responses:
+        '200':
+          description: 含参数校验规则、容器标识和定义校验和；本系统不执行真实容器
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowListResponse'
+              example:
+                data:
+                - workflow_version_id: 6
+                  workflow_name: count-summary
+                  version: 1.0.0
+                  container_image: builtin:seqtrack/count_summary
+                  container_digest: null
+                  definition_json:
+                    steps:
+                    - parse matrix
+                    - library size
+                    engine: count_summary
+                    outputs:
+                    - file: library_sizes.tsv
+                      role: library_sizes
+                      required: true
+                    - file: cpm_matrix.tsv
+                      role: cpm_matrix
+                      required: true
+                    defaults:
+                      min_count: 10
+                    required: []
+                    input_formats:
+                    - TSV
+                    - CSV
+                    parameter_schema:
+                      min_count:
+                        type: integer
+                        maximum: 1000000
+                        minimum: 0
+                  definition_checksum: b5adef452ccde026afa740c2efb2080cdd03f45af75f3088b650bba197b253e0
+                  record_origin: builtin_pipeline
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                - workflow_version_id: 4
+                  workflow_name: fastq-qc
+                  version: 1.0.0
+                  container_image: builtin:seqtrack/fastq_qc
+                  container_digest: null
+                  definition_json:
+                    steps:
+                    - parse FASTQ
+                    - per-base quality
+                    engine: fastq_qc
+                    outputs:
+                    - file: fastq_qc_summary.json
+                      role: qc_summary
+                      required: true
+                    - file: per_base_quality.tsv
+                      role: per_base_quality
+                      required: true
+                    defaults:
+                      min_reads: 100
+                      min_q30_rate: 80
+                    required: []
+                    input_formats:
+                    - FASTQ
+                    parameter_schema:
+                      min_reads:
+                        type: integer
+                        maximum: 100000000
+                        minimum: 1
+                      min_q30_rate:
+                        type: integer
+                        maximum: 100
+                        minimum: 0
+                  definition_checksum: 27cd92b57e8aa2d6886c3f87419813d4ccd1da370d4c702514e8d8815566d2fe
+                  record_origin: builtin_pipeline
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-permission: 任何已登录用户
+  /analysis-runs:
+    get:
+      tags:
+      - Runs
+      summary: 组合筛选当前用户可访问的分析运行
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: project_id
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - created
+          - running
+          - succeeded
+          - failed
+      - name: workflow_version_id
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: review_status
+        in: query
+        schema:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+      - name: review_queue
+        in: query
+        description: 为 1 时只返回调用者担任负责人的项目中已成功、待审核的结果
+        schema:
+          type: integer
+          enum:
+          - 0
+          - 1
+      - name: search
+        in: query
+        schema:
+          type: string
+          maxLength: 100
+        description: 匹配运行名称或样本登录号
+      responses:
+        '200':
+          description: 按 created_at、analysis_run_id 倒序
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunListResponse'
+              example:
+                data:
+                - analysis_run_id: 43
+                  project_id: 25
+                  project_accession: PRJDB3559
+                  sample_id: 25
+                  sample_accession: SAMD00026859
+                  run_label: variant-call-1216075935
+                  workflow_version_id: 2
+                  workflow_name: variant-call
+                  version: 1.1.0
+                  parameters:
+                    threads: 4
+                    reference: TAIR10
+                    min_mapping_quality: 20
+                  status: failed
+                  review_status: pending
+                  reviewed_by: null
+                  reviewed_at: null
+                  review_note: null
+                  created_by: 5
+                  creator_name: 周婷
+                  retry_of_run_id: null
+                  failure_reason: 比对内存不足，节点被系统终止
+                  created_at: '2026-12-16T07:59:35.027601-06:00'
+                  started_at: '2026-12-16T07:59:35.052036-06:00'
+                  finished_at: '2026-12-16T07:59:35.068063-06:00'
+                  row_version: 3
+                  record_origin: teaching_simulation
+                  workflow_origin: teaching_simulation
+                  workflow_outputs:
+                  - role: variants
+                    required: true
+                  - role: qc_summary
+                    required: false
+                  creator_title: 实验技术员
+                  input_count: 1
+                  output_count: 0
+                - analysis_run_id: 40
+                  project_id: 25
+                  project_accession: PRJDB3559
+                  sample_id: 25
+                  sample_accession: SAMD00026859
+                  run_label: variant-call-1216075929
+                  workflow_version_id: 2
+                  workflow_name: variant-call
+                  version: 1.1.0
+                  parameters:
+                    threads: 4
+                    reference: TAIR10
+                    min_mapping_quality: 20
+                  status: failed
+                  review_status: pending
+                  reviewed_by: null
+                  reviewed_at: null
+                  review_note: null
+                  created_by: 5
+                  creator_name: 周婷
+                  retry_of_run_id: null
+                  failure_reason: 比对内存不足，节点被系统终止
+                  created_at: '2026-12-16T07:59:29.513105-06:00'
+                  started_at: '2026-12-16T07:59:29.537493-06:00'
+                  finished_at: '2026-12-16T07:59:29.551365-06:00'
+                  row_version: 3
+                  record_origin: teaching_simulation
+                  workflow_origin: teaching_simulation
+                  workflow_outputs:
+                  - role: variants
+                    required: true
+                  - role: qc_summary
+                    required: false
+                  creator_title: 实验技术员
+                  input_count: 1
+                  output_count: 0
+                meta:
+                  page: 1
+                  page_size: 2
+                  total: 6
+                  total_pages: 3
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 任何已登录用户（只返回自己所在项目的运行）
+    post:
+      tags:
+      - Runs
+      summary: 项目维护者或负责人原子登记教学模拟运行、输入及 created 事件
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRunRequest'
+            example:
+              project_id: 25
+              sample_id: 25
+              workflow_version_id: 2
+              run_label: variant-call-1216075950
+              parameters:
+                reference: TAIR10
+                min_mapping_quality: 20
+                threads: 4
+              input_file_ids:
+              - 37
+      responses:
+        '201':
+          description: 新运行创建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Run'
+              example:
+                data:
+                  analysis_run_id: 46
+                  project_id: 25
+                  project_accession: PRJDB3559
+                  sample_id: 25
+                  sample_accession: SAMD00026859
+                  run_label: variant-call-1216075950
+                  workflow_version_id: 2
+                  workflow_name: variant-call
+                  version: 1.1.0
+                  parameters:
+                    threads: 4
+                    reference: TAIR10
+                    min_mapping_quality: 20
+                  status: created
+                  review_status: pending
+                  reviewed_by: null
+                  reviewed_at: null
+                  review_note: null
+                  created_by: 5
+                  creator_name: 周婷
+                  retry_of_run_id: null
+                  failure_reason: null
+                  created_at: '2026-12-16T07:59:50.453008-06:00'
+                  started_at: null
+                  finished_at: null
+                  row_version: 1
+                  record_origin: teaching_simulation
+                  workflow_origin: teaching_simulation
+                  workflow_outputs:
+                  - role: variants
+                    required: true
+                  - role: qc_summary
+                    required: false
+                  creator_title: 实验技术员
+                  input_count: 1
+                  output_count: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 项目维护者及以上
+  /analysis-runs/{runId}:
+    get:
+      tags:
+      - Runs
+      summary: 查询分析运行详情
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 运行详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Run'
+              example:
+                data:
+                  analysis_run_id: 46
+                  project_id: 25
+                  project_accession: PRJDB3559
+                  sample_id: 25
+                  sample_accession: SAMD00026859
+                  run_label: variant-call-1216075950
+                  workflow_version_id: 2
+                  workflow_name: variant-call
+                  version: 1.1.0
+                  parameters:
+                    threads: 4
+                    reference: TAIR10
+                    min_mapping_quality: 20
+                  status: created
+                  review_status: pending
+                  reviewed_by: null
+                  reviewed_at: null
+                  review_note: null
+                  created_by: 5
+                  creator_name: 周婷
+                  retry_of_run_id: null
+                  failure_reason: null
+                  created_at: '2026-12-16T07:59:50.453008-06:00'
+                  started_at: null
+                  finished_at: null
+                  row_version: 1
+                  record_origin: teaching_simulation
+                  workflow_origin: teaching_simulation
+                  workflow_outputs:
+                  - role: variants
+                    required: true
+                  - role: qc_summary
+                    required: false
+                  creator_title: 实验技术员
+                  input_count: 1
+                  output_count: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 运行所属项目的成员
+  /analysis-runs/{runId}/start:
+    post:
+      tags:
+      - Runs
+      summary: 项目维护者或负责人执行 created → running
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 运行详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Run'
+              example:
+                data:
+                  analysis_run_id: 46
+                  project_id: 25
+                  project_accession: PRJDB3559
+                  sample_id: 25
+                  sample_accession: SAMD00026859
+                  run_label: variant-call-1216075950
+                  workflow_version_id: 2
+                  workflow_name: variant-call
+                  version: 1.1.0
+                  parameters:
+                    threads: 4
+                    reference: TAIR10
+                    min_mapping_quality: 20
+                  status: running
+                  review_status: pending
+                  reviewed_by: null
+                  reviewed_at: null
+                  review_note: null
+                  created_by: 5
+                  creator_name: 周婷
+                  retry_of_run_id: null
+                  failure_reason: null
+                  created_at: '2026-12-16T07:59:50.453008-06:00'
+                  started_at: '2026-12-16T07:59:50.476217-06:00'
+                  finished_at: null
+                  row_version: 2
+                  record_origin: teaching_simulation
+                  workflow_origin: teaching_simulation
+                  workflow_outputs:
+                  - role: variants
+                    required: true
+                  - role: qc_summary
+                    required: false
+                  creator_title: 实验技术员
+                  input_count: 1
+                  output_count: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 项目维护者及以上
+  /analysis-runs/{runId}/execute:
+    post:
+      tags:
+      - Runs
+      summary: 项目维护者或负责人在服务器上真实执行内置流程（created → running → succeeded/failed）
+      description: '仅适用于 record_origin=local_pipeline 的运行（流程版本为 builtin_pipeline）。同步计算；
+
+        输出文件、run_output、QC 指标和 succeeded 状态在一个事务内登记。计算出错时返回 200，运行状态为 failed 并写入原因。
+
+        教学模拟运行返回 409 NOT_EXECUTABLE；非 created 状态返回 409。
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 运行详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Run'
+              example:
+                data:
+                  analysis_run_id: 48
+                  project_id: 25
+                  project_accession: PRJDB3559
+                  sample_id: 25
+                  sample_accession: SAMD00026859
+                  run_label: fastq-qc-1216075950
+                  workflow_version_id: 4
+                  workflow_name: fastq-qc
+                  version: 1.0.0
+                  parameters:
+                    min_reads: 100
+                    min_q30_rate: 80
+                  status: succeeded
+                  review_status: pending
+                  reviewed_by: null
+                  reviewed_at: null
+                  review_note: null
+                  created_by: 5
+                  creator_name: 周婷
+                  retry_of_run_id: null
+                  failure_reason: null
+                  created_at: '2026-12-16T07:59:50.616317-06:00'
+                  started_at: '2026-12-16T07:59:50.630329-06:00'
+                  finished_at: '2026-12-16T07:59:50.639533-06:00'
+                  row_version: 3
+                  record_origin: local_pipeline
+                  workflow_origin: builtin_pipeline
+                  workflow_outputs:
+                  - file: fastq_qc_summary.json
+                    role: qc_summary
+                    required: true
+                  - file: per_base_quality.tsv
+                    role: per_base_quality
+                    required: true
+                  creator_title: 实验技术员
+                  input_count: 1
+                  output_count: 2
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 项目维护者及以上
+  /analysis-runs/{runId}/qc:
+    get:
+      tags:
+      - Runs
+      summary: 查询内置流程计算得到的 QC 指标
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 指标列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QcListResponse'
+              example:
+                data:
+                - qc_measurement_id: 144
+                  sample_id: null
+                  sequencing_run_id: null
+                  analysis_run_id: 48
+                  metric_name: total_reads
+                  metric_value: 200
+                  unit: reads
+                  qc_status: passed
+                  measured_by: 5
+                  measured_at: '2026-12-16T07:59:50.639533-06:00'
+                  record_origin: local_pipeline
+                  measured_by_name: 周婷
+                - qc_measurement_id: 145
+                  sample_id: null
+                  sequencing_run_id: null
+                  analysis_run_id: 48
+                  metric_name: q30_rate
+                  metric_value: 100
+                  unit: '%'
+                  qc_status: passed
+                  measured_by: 5
+                  measured_at: '2026-12-16T07:59:50.639533-06:00'
+                  record_origin: local_pipeline
+                  measured_by_name: 周婷
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 运行所属项目的成员
+  /analysis-runs/{runId}/fail:
+    post:
+      tags:
+      - Runs
+      summary: 项目维护者或负责人执行 running → failed 并保存失败原因
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                  example: 教学模拟：输入质量未达到流程阈值
+            example:
+              reason: 比对内存不足，节点被系统终止
+      responses:
+        '200':
+          description: 运行详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Run'
+              example:
+                data:
+                  analysis_run_id: 46
+                  project_id: 25
+                  project_accession: PRJDB3559
+                  sample_id: 25
+                  sample_accession: SAMD00026859
+                  run_label: variant-call-1216075950
+                  workflow_version_id: 2
+                  workflow_name: variant-call
+                  version: 1.1.0
+                  parameters:
+                    threads: 4
+                    reference: TAIR10
+                    min_mapping_quality: 20
+                  status: failed
+                  review_status: pending
+                  reviewed_by: null
+                  reviewed_at: null
+                  review_note: null
+                  created_by: 5
+                  creator_name: 周婷
+                  retry_of_run_id: null
+                  failure_reason: 比对内存不足，节点被系统终止
+                  created_at: '2026-12-16T07:59:50.453008-06:00'
+                  started_at: '2026-12-16T07:59:50.476217-06:00'
+                  finished_at: '2026-12-16T07:59:50.489247-06:00'
+                  row_version: 3
+                  record_origin: teaching_simulation
+                  workflow_origin: teaching_simulation
+                  workflow_outputs:
+                  - role: variants
+                    required: true
+                  - role: qc_summary
+                    required: false
+                  creator_title: 实验技术员
+                  input_count: 1
+                  output_count: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 项目维护者及以上
+  /analysis-runs/{runId}/completion:
+    post:
+      tags:
+      - Runs
+      summary: 原子登记输出文件、样本关联、必需输出、成功状态及事件
+      description: 在同一数据库事务中锁定运行，只允许 running 状态。每个输出的 output_role 必须是流程定义 outputs 中声明的用途（否则 400 UNKNOWN_OUTPUT_ROLE），is_required
+        由定义决定、请求中的值被忽略，定义中每个必需用途都要有文件（否则 400 REQUIRED_OUTPUT_MISSING）。输出只能是该项目 staging 目录中实际存在的普通文件。文件路径冲突、输出无效或数据库约束失败均整体回滚，重复完成返回
+        409。
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompletionRequest'
+            example:
+              outputs:
+              - file_name: variants_1216075950.vcf
+                output_role: variants
+      responses:
+        '200':
+          description: 运行详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Run'
+              example:
+                data:
+                  analysis_run_id: 47
+                  project_id: 25
+                  project_accession: PRJDB3559
+                  sample_id: 25
+                  sample_accession: SAMD00026859
+                  run_label: variant-call-1216075950-R1
+                  workflow_version_id: 2
+                  workflow_name: variant-call
+                  version: 1.1.0
+                  parameters:
+                    threads: 4
+                    reference: TAIR10
+                    min_mapping_quality: 20
+                  status: succeeded
+                  review_status: pending
+                  reviewed_by: null
+                  reviewed_at: null
+                  review_note: null
+                  created_by: 5
+                  creator_name: 周婷
+                  retry_of_run_id: 46
+                  failure_reason: null
+                  created_at: '2026-12-16T07:59:50.500979-06:00'
+                  started_at: '2026-12-16T07:59:50.513910-06:00'
+                  finished_at: '2026-12-16T07:59:50.526761-06:00'
+                  row_version: 3
+                  record_origin: teaching_simulation
+                  workflow_origin: teaching_simulation
+                  workflow_outputs:
+                  - role: variants
+                    required: true
+                  - role: qc_summary
+                    required: false
+                  creator_title: 实验技术员
+                  input_count: 1
+                  output_count: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 项目维护者及以上
+  /analysis-runs/{runId}/retry:
+    post:
+      tags:
+      - Runs
+      summary: 为失败运行创建独立重试并复制输入
+      description: 原失败记录及其事件不变，新记录通过 retry_of_run_id 指向父运行。每次失败只能重试一次，再次重试返回 409 RETRY_EXISTS，应在已有的重试上继续。可省略 run_label，服务端按
+        label、label-R1、label-R2 的顺序命名。
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                run_label:
+                  type: string
+                  minLength: 1
+                  maxLength: 150
+                  example: DEMO-PRJDB3559-failed-R1
+            example: {}
+      responses:
+        '201':
+          description: 新运行创建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Run'
+              example:
+                data:
+                  analysis_run_id: 47
+                  project_id: 25
+                  project_accession: PRJDB3559
+                  sample_id: 25
+                  sample_accession: SAMD00026859
+                  run_label: variant-call-1216075950-R1
+                  workflow_version_id: 2
+                  workflow_name: variant-call
+                  version: 1.1.0
+                  parameters:
+                    threads: 4
+                    reference: TAIR10
+                    min_mapping_quality: 20
+                  status: created
+                  review_status: pending
+                  reviewed_by: null
+                  reviewed_at: null
+                  review_note: null
+                  created_by: 5
+                  creator_name: 周婷
+                  retry_of_run_id: 46
+                  failure_reason: null
+                  created_at: '2026-12-16T07:59:50.500979-06:00'
+                  started_at: null
+                  finished_at: null
+                  row_version: 1
+                  record_origin: teaching_simulation
+                  workflow_origin: teaching_simulation
+                  workflow_outputs:
+                  - role: variants
+                    required: true
+                  - role: qc_summary
+                    required: false
+                  creator_title: 实验技术员
+                  input_count: 1
+                  output_count: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 项目维护者及以上
+  /analysis-runs/{runId}/review:
+    post:
+      tags:
+      - Runs
+      summary: 项目负责人审核成功且待审核的运行（维护者返回 403 OWNER_REQUIRED）
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - decision
+              properties:
+                decision:
+                  type: string
+                  enum:
+                  - approved
+                  - rejected
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+            example:
+              decision: approved
+              note: 输出与参考版本一致
+      responses:
+        '200':
+          description: 运行详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Run'
+              example:
+                data:
+                  analysis_run_id: 47
+                  project_id: 25
+                  project_accession: PRJDB3559
+                  sample_id: 25
+                  sample_accession: SAMD00026859
+                  run_label: variant-call-1216075950-R1
+                  workflow_version_id: 2
+                  workflow_name: variant-call
+                  version: 1.1.0
+                  parameters:
+                    threads: 4
+                    reference: TAIR10
+                    min_mapping_quality: 20
+                  status: succeeded
+                  review_status: approved
+                  reviewed_by: 1
+                  reviewed_at: '2026-12-16T07:59:50.564749-06:00'
+                  review_note: 输出与参考版本一致
+                  created_by: 5
+                  creator_name: 周婷
+                  retry_of_run_id: 46
+                  failure_reason: null
+                  created_at: '2026-12-16T07:59:50.500979-06:00'
+                  started_at: '2026-12-16T07:59:50.513910-06:00'
+                  finished_at: '2026-12-16T07:59:50.526761-06:00'
+                  row_version: 3
+                  record_origin: teaching_simulation
+                  workflow_origin: teaching_simulation
+                  workflow_outputs:
+                  - role: variants
+                    required: true
+                  - role: qc_summary
+                    required: false
+                  creator_title: 实验技术员
+                  input_count: 1
+                  output_count: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 项目负责人
+  /analysis-runs/{runId}/events:
+    get:
+      tags:
+      - Runs
+      summary: 查询追加式状态事件时间线
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 按 event_at、status_event_id 升序，保留操作者与失败原因
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventListResponse'
+              example:
+                data:
+                - status_event_id: 123
+                  analysis_run_id: 47
+                  from_status: null
+                  to_status: created
+                  actor_id: 5
+                  event_at: '2026-12-16T07:59:50.500979-06:00'
+                  note: 重试失败运行 46；原记录保持不变
+                  actor_name: 周婷
+                - status_event_id: 124
+                  analysis_run_id: 47
+                  from_status: created
+                  to_status: running
+                  actor_id: 5
+                  event_at: '2026-12-16T07:59:50.513910-06:00'
+                  note: 运行已启动
+                  actor_name: 周婷
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 运行所属项目的成员
+  /analysis-runs/{runId}/provenance:
+    get:
+      tags:
+      - Runs
+      summary: 查询运行、输入、输出和双向重试链
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 来源链含流程版本和 JSONB 参数，重试遍历深度上限 50。各部分在同一个可重复读的只读事务中读取，来自同一时刻的快照
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProvenanceResponse'
+              example:
+                data:
+                  run:
+                    analysis_run_id: 47
+                    project_id: 25
+                    project_accession: PRJDB3559
+                    sample_id: 25
+                    sample_accession: SAMD00026859
+                    run_label: variant-call-1216075950-R1
+                    workflow_version_id: 2
+                    workflow_name: variant-call
+                    version: 1.1.0
+                    parameters:
+                      threads: 4
+                      reference: TAIR10
+                      min_mapping_quality: 20
+                    status: succeeded
+                    review_status: pending
+                    reviewed_by: null
+                    reviewed_at: null
+                    review_note: null
+                    created_by: 5
+                    creator_name: 周婷
+                    retry_of_run_id: 46
+                    failure_reason: null
+                    created_at: '2026-12-16T07:59:50.500979-06:00'
+                    started_at: '2026-12-16T07:59:50.513910-06:00'
+                    finished_at: '2026-12-16T07:59:50.526761-06:00'
+                    row_version: 3
+                    record_origin: teaching_simulation
+                    workflow_origin: teaching_simulation
+                    workflow_outputs:
+                    - role: variants
+                      required: true
+                    - role: qc_summary
+                      required: false
+                    creator_title: 实验技术员
+                    input_count: 1
+                    output_count: 1
+                  inputs:
+                  - file_id: 37
+                    file_name: DRR031036.fastq.gz
+                    storage_uri: https://ftp.sra.ebi.ac.uk/vol1/fastq/DRR031/DRR031036/DRR031036.fastq.gz
+                    file_format: FASTQ
+                    size_bytes: 381288180
+                    checksum_algorithm: MD5
+                    checksum_value: cd49d74e7e171f43227e5e749471d715
+                    is_remote: true
+                    record_origin: public_ena
+                    created_at: '2026-12-16T07:45:56.396994-06:00'
+                    uploaded_by: null
+                    format_check: null
+                    sequencing_run_id: 25
+                    input_role: reads
+                  outputs:
+                  - file_id: 138
+                    file_name: variants_1216075950.vcf
+                    storage_uri: staging/PRJDB3559/variants_1216075950.vcf
+                    file_format: VCF
+                    size_bytes: 86
+                    checksum_algorithm: SHA256
+                    checksum_value: cae64cfc583a773793d72314b52637234acc684166c42106908e352bcf598ca1
+                    is_remote: false
+                    record_origin: teaching_simulation
+                    created_at: '2026-12-16T07:59:50.526761-06:00'
+                    uploaded_by: null
+                    format_check: null
+                    sequencing_run_id: null
+                    output_role: variants
+                    is_required: true
+                  retry_ancestors:
+                  - analysis_run_id: 46
+                    project_id: 25
+                    project_accession: PRJDB3559
+                    sample_id: 25
+                    sample_accession: SAMD00026859
+                    run_label: variant-call-1216075950
+                    workflow_version_id: 2
+                    workflow_name: variant-call
+                    version: 1.1.0
+                    parameters:
+                      threads: 4
+                      reference: TAIR10
+                      min_mapping_quality: 20
+                    status: failed
+                    review_status: pending
+                    reviewed_by: null
+                    reviewed_at: null
+                    review_note: null
+                    created_by: 5
+                    creator_name: 周婷
+                    retry_of_run_id: null
+                    failure_reason: 比对内存不足，节点被系统终止
+                    created_at: '2026-12-16T07:59:50.453008-06:00'
+                    started_at: '2026-12-16T07:59:50.476217-06:00'
+                    finished_at: '2026-12-16T07:59:50.489247-06:00'
+                    row_version: 3
+                    record_origin: teaching_simulation
+                    workflow_origin: teaching_simulation
+                    workflow_outputs:
+                    - role: variants
+                      required: true
+                    - role: qc_summary
+                      required: false
+                    creator_title: 实验技术员
+                    input_count: 1
+                    output_count: 0
+                  retry_descendants: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 运行所属项目的成员
+  /import-batches:
+    get:
+      tags:
+      - Imports
+      summary: 分页筛选 ENA 导入批次审计记录
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - running
+          - succeeded
+          - failed
+      - name: source_name
+        in: query
+        schema:
+          type: string
+          maxLength: 150
+      responses:
+        '200':
+          description: 包含请求URL、访问时间、版本（缺失为null）、SHA256和输入/新增/重复/更新/拒绝计数
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportBatchListResponse'
+              example:
+                data:
+                - import_batch_id: 1
+                  source_name: European Nucleotide Archive (ENA) Portal API
+                  request_urls:
+                    PRJDB2980: https://www.ebi.ac.uk/ena/portal/api/search?result=read_run&query=study_accession%3D%22PRJDB2980%22&fields=run_accession%2Cexperiment_accession%2Cexperiment_title%2Cstudy_accession%2Cstudy_title%2Csample_accession%2Csample_alias%2Csample_title%2Cscientific_name%2Ctax_id%2Clibrary_strategy%2Clibrary_…
+                    PRJDB3559: https://www.ebi.ac.uk/ena/portal/api/search?result=read_run&query=study_accession%3D%22PRJDB3559%22&fields=run_accession%2Cexperiment_accession%2Cexperiment_title%2Cstudy_accession%2Cstudy_title%2Csample_accession%2Csample_alias%2Csample_title%2Cscientific_name%2Ctax_id%2Clibrary_strategy%2Clibrary_…
+                    PRJNA392312: https://www.ebi.ac.uk/ena/portal/api/search?result=read_run&query=study_accession%3D%22PRJNA392312%22&fields=run_accession%2Cexperiment_accession%2Cexperiment_title%2Cstudy_accession%2Cstudy_title%2Csample_accession%2Csample_alias%2Csample_title%2Cscientific_name%2Ctax_id%2Clibrary_strategy%2Clibrar…
+                  accessed_at: '2026-11-28T01:26:00.636036-06:00'
+                  release_version: null
+                  raw_sha256: 2d664f576c0ce4eb688c467c9eae31a9733be2b1b37569b37f50a70cae13c72d
+                  subset_sha256: ce1126bed5c8cf5c9271d8bd8ff9233785374200f2675cd60ab425e338889321
+                  input_count: 48
+                  inserted_count: 48
+                  duplicate_count: 0
+                  updated_count: 0
+                  rejected_count: 0
+                  status: succeeded
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                meta:
+                  page: 1
+                  page_size: 20
+                  total: 1
+                  total_pages: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-permission: 任何已登录用户
+  /files/{fileId}/download:
+    get:
+      tags:
+      - Samples
+      summary: 下载有权限项目的本地受控文件
+      description: 服务端只接受 DATA_ROOT/results 或 DATA_ROOT/staging 内的文件，拒绝绝对路径和目录逃逸。ENA 远程引用未下载，返回 409 REMOTE_FILE_NOT_STORED。
+      parameters:
+      - $ref: '#/components/parameters/FileId'
+      responses:
+        '200':
+          description: 带 Content-Disposition 的文件内容
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 文件所属样本的任一项目的成员；只提供本地文件
+  /files/{fileId}/preview:
+    get:
+      tags:
+      - Samples
+      summary: 预览本地文件开头（最多 40 行）
+      description: 文本与 .gz 文件返回前 40 行；BAM 在服务端解码为 SAM 文本。ENA 远程文件返回 409 REMOTE_FILE_NOT_STORED，不可预览格式返回 409 PREVIEW_UNSUPPORTED。
+      parameters:
+      - $ref: '#/components/parameters/FileId'
+      responses:
+        '200':
+          description: 预览文本
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        file_id:
+                          type: integer
+                        file_format:
+                          type: string
+                        lines:
+                          type: array
+                          items:
+                            type: string
+                        truncated:
+                          type: boolean
+                        format_check:
+                          type: object
+                          nullable: true
+              example:
+                data:
+                  file_id: 139
+                  file_name: lib1216075950_R1.fastq.gz
+                  file_format: FASTQ
+                  lines:
+                  - '@demo1216075950.1'
+                  - TCTGAGGCAAAGGATAATTGTATGACAAAAGTGAATGACCTTGGATGCCATGGCCGTCCGTTTCAATCGTCGAATCGCCTAAAAGAGCAGGTATTGAGCA
+                  truncated: true
+                  format_check:
+                    bases: 20000
+                    format: FASTQ
+                    records: 200
+                    compressed: true
+                    max_length: 100
+                    min_length: 100
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 文件所属样本的任一项目的成员；只提供本地文件
+  /projects/{projectId}/uploads:
+    post:
+      tags:
+      - Uploads
+      summary: 项目维护者或负责人上传一个文件并关联到项目内样本
+      description: 'multipart/form-data，字段 file 与 sample_id。服务端按内容校验 FASTQ/FASTA（可 gzip）、VCF、SAM、BAM、BED、GTF、TSV/CSV，
+
+        通过后计算 SHA-256，存入 DATA_ROOT/uploads/<项目>/，并在同一事务里登记 data_file（local_upload）与 file_sample。
+
+        格式错误 400 INVALID_FILE_FORMAT；同内容重复 409 DUPLICATE_UPLOAD；超过 UPLOAD_MAX_BYTES 413 FILE_TOO_LARGE。
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              - sample_id
+              properties:
+                file:
+                  type: string
+                  format: binary
+                sample_id:
+                  type: integer
+            example:
+              sample_id: 25
+              file: lib1216075950_R1.fastq.gz
+      responses:
+        '201':
+          description: 文件已登记
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/DataFile'
+              example:
+                data:
+                  file_id: 139
+                  file_name: lib1216075950_R1.fastq.gz
+                  storage_uri: uploads/PRJDB3559/f2f73e1b6ca9_lib1216075950_R1.fastq.gz
+                  file_format: FASTQ
+                  size_bytes: 15853
+                  checksum_algorithm: SHA256
+                  checksum_value: f2f73e1b6ca9f3372ede14f6692abd8e0b695516b93f6981aba151b60021ea0c
+                  is_remote: false
+                  record_origin: local_upload
+                  created_at: '2026-12-16T07:59:50.594626-06:00'
+                  uploaded_by: 5
+                  format_check:
+                    bases: 20000
+                    format: FASTQ
+                    records: 200
+                    compressed: true
+                    max_length: 100
+                    min_length: 100
+                  sequencing_run_id: null
+                  uploaded_by_name: 周婷
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          description: 文件超过上传上限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-permission: 项目维护者及以上
+  /members:
+    get:
+      tags:
+      - Lab
+      summary: 与当前用户共享项目的实验室成员及其项目角色
+      responses:
+        '200':
+          description: 成员列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Member'
+              example:
+                data:
+                - user_id: 1
+                  username: wangjh
+                  display_name: 王建华
+                  lab_title: PI，教授
+                  research_focus: 植物免疫与表观调控；确定课题方向、新建课题项目，审核分析结果
+                  system_role: pi
+                  memberships:
+                  - project_id: 1
+                    accession: PRJDB2980
+                    role: owner
+                  - project_id: 25
+                    accession: PRJDB3559
+                    role: owner
+                  runs_created: 0
+                  files_uploaded: 0
+                - user_id: 2
+                  username: limin
+                  display_name: 李敏
+                  lab_title: 博士后
+                  research_focus: 拟南芥茉莉酸与水杨酸信号互作；PRJDB3559 课题负责人
+                  system_role: member
+                  memberships:
+                  - project_id: 25
+                    accession: PRJDB3559
+                    role: owner
+                  - project_id: 37
+                    accession: PRJNA392312
+                    role: viewer
+                  runs_created: 12
+                  files_uploaded: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-permission: 任何已登录用户
+  /projects/{projectId}/members:
+    get:
+      tags:
+      - Lab
+      summary: 项目成员及其项目角色（项目成员或管理员可看）
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 成员列表，负责人在前
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ProjectMember'
+              example:
+                data:
+                - user_id: 2
+                  username: limin
+                  display_name: 李敏
+                  lab_title: 博士后
+                  is_active: true
+                  role: owner
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                  updated_at: '2026-12-16T07:45:56.396994-06:00'
+                  granted_by_name: null
+                - user_id: 1
+                  username: wangjh
+                  display_name: 王建华
+                  lab_title: PI，教授
+                  is_active: true
+                  role: owner
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                  updated_at: '2026-12-16T07:45:56.396994-06:00'
+                  granted_by_name: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 项目成员（查看者及以上）
+  /projects/{projectId}/members/{userId}:
+    put:
+      tags:
+      - Lab
+      summary: 添加成员或修改其项目角色（本项目负责人或管理员）
+      description: 新加入返回 201，修改返回 200。会让项目失去最后一位负责人的修改返回 409 LAST_OWNER；已停用账号返回 409 USER_INACTIVE。
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - role
+              properties:
+                role:
+                  type: string
+                  enum:
+                  - viewer
+                  - maintainer
+                  - owner
+            example:
+              role: viewer
+      responses:
+        '200':
+          $ref: '#/components/responses/MemberResponse'
+        '201':
+          description: 成员及其项目角色
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/ProjectMember'
+              example:
+                data:
+                  user_id: 2
+                  username: limin
+                  display_name: 李敏
+                  lab_title: 博士后
+                  is_active: true
+                  role: viewer
+                  created_at: '2026-12-16T07:59:50.730793-06:00'
+                  updated_at: '2026-12-16T07:59:50.730793-06:00'
+                  granted_by_name: 王建华
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 项目负责人或系统管理员
+    delete:
+      tags:
+      - Lab
+      summary: 把成员移出项目（本项目负责人或管理员）
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: 已移除
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  project_id: 53
+                  user_id: 2
+                  removed: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 项目负责人或系统管理员
+  /users:
+    get:
+      tags:
+      - Lab
+      summary: 启用账号目录（任一项目的负责人或管理员），用于添加成员
+      responses:
+        '200':
+          description: 账号列表（不含项目角色）
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/User'
+              example:
+                data:
+                - user_id: 6
+                  username: liuyang
+                  display_name: 刘洋
+                  lab_title: 硕士研究生（一年级）
+                - user_id: 5
+                  username: zhouting
+                  display_name: 周婷
+                  lab_title: 实验技术员
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      x-permission: 任一项目的负责人或系统管理员
+  /admin/users:
+    get:
+      tags:
+      - Admin
+      summary: 全部账号及其系统角色、状态和项目角色（管理员）
+      responses:
+        '200':
+          description: 账号列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/AdminUser'
+              example:
+                data:
+                - user_id: 1
+                  username: wangjh
+                  display_name: 王建华
+                  lab_title: PI，教授
+                  research_focus: 植物免疫与表观调控；确定课题方向、新建课题项目，审核分析结果
+                  system_role: pi
+                  is_active: true
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                  updated_at: '2026-12-16T07:45:56.396994-06:00'
+                  memberships:
+                  - project_id: 49
+                    accession: LAB-2026-001
+                    role: owner
+                  - project_id: 50
+                    accession: LAB-2026-002
+                    role: owner
+                - user_id: 2
+                  username: limin
+                  display_name: 李敏
+                  lab_title: 博士后
+                  research_focus: 拟南芥茉莉酸与水杨酸信号互作；PRJDB3559 课题负责人
+                  system_role: member
+                  is_active: true
+                  created_at: '2026-12-16T07:45:56.396994-06:00'
+                  updated_at: '2026-12-16T07:45:56.396994-06:00'
+                  memberships:
+                  - project_id: 50
+                    accession: LAB-2026-002
+                    role: owner
+                  - project_id: 25
+                    accession: PRJDB3559
+                    role: owner
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      x-permission: 系统管理员
+    post:
+      tags:
+      - Admin
+      summary: 创建账号（管理员）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - username
+              - display_name
+              - password
+              properties:
+                username:
+                  type: string
+                  pattern: ^[a-z][a-z0-9_]{2,31}$
+                display_name:
+                  type: string
+                  maxLength: 100
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                lab_title:
+                  type: string
+                  maxLength: 100
+                research_focus:
+                  type: string
+                  maxLength: 300
+                system_role:
+                  type: string
+                  enum:
+                  - admin
+                  - pi
+                  - member
+                  default: member
+            example:
+              username: linke5950
+              display_name: 林可
+              password: <at least 8 characters>
+              lab_title: 轮转学生
+              system_role: member
+      responses:
+        '201':
+          description: 账号详情（不含密码散列）
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/AdminUser'
+              example:
+                data:
+                  user_id: 20
+                  username: linke5950
+                  display_name: 林可
+                  lab_title: 轮转学生
+                  research_focus: null
+                  system_role: member
+                  is_active: true
+                  created_at: '2026-12-16T07:59:50.828211-06:00'
+                  updated_at: '2026-12-16T07:59:50.828211-06:00'
+                  memberships: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 系统管理员
+  /admin/users/{userId}:
+    patch:
+      tags:
+      - Admin
+      summary: 修改姓名、职称、研究方向、系统角色或启用状态（管理员）
+      description: 不能停用自己或取消自己的管理员身份（409 CANNOT_DEMOTE_SELF）；系统至少保留一位启用的管理员（409 LAST_ADMIN）。
+      parameters:
+      - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                display_name:
+                  type: string
+                lab_title:
+                  type: string
+                  nullable: true
+                research_focus:
+                  type: string
+                  nullable: true
+                system_role:
+                  type: string
+                  enum:
+                  - admin
+                  - pi
+                  - member
+                is_active:
+                  type: boolean
+            example:
+              lab_title: 访问学生
+              research_focus: 根系转录组
+      responses:
+        '200':
+          description: 账号详情（不含密码散列）
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Envelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/AdminUser'
+              example:
+                data:
+                  user_id: 20
+                  username: linke5950
+                  display_name: 林可
+                  lab_title: 访问学生
+                  research_focus: 根系转录组
+                  system_role: member
+                  is_active: true
+                  created_at: '2026-12-16T07:59:50.828211-06:00'
+                  updated_at: '2026-12-16T07:59:50.840719-06:00'
+                  memberships: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-permission: 系统管理员
+  /admin/users/{userId}/password:
+    post:
+      tags:
+      - Admin
+      summary: 重置账号密码（管理员）
+      parameters:
+      - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - password
+              properties:
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+            example:
+              password: <at least 8 characters>
+      responses:
+        '200':
+          description: 已重置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  user_id: 20
+                  password_reset: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-permission: 系统管理员
+  /admin/projects:
+    get:
+      tags:
+      - Admin
+      summary: 全部项目（管理员给不在其中的项目分配成员时使用）
+      responses:
+        '200':
+          description: 项目列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                - project_id: 49
+                  accession: LAB-2026-001
+                  title: 拟南芥干旱胁迫转录组
+                - project_id: 50
+                  accession: LAB-2026-002
+                  title: 拟南芥盐胁迫时间序列
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      x-permission: 系统管理员
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    SampleId:
+      name: sampleId
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    RunId:
+      name: runId
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    FileId:
+      name: fileId
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100000
+        default: 1
+    PageSize:
+      name: page_size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    FileFormat:
+      name: file_format
+      in: query
+      schema:
+        type: string
+        enum:
+        - FASTQ
+        - FASTA
+        - SAM
+        - BAM
+        - CRAM
+        - VCF
+        - BED
+        - GTF
+        - TSV
+        - CSV
+        - HTML
+        - TXT
+        - JSON
+        - OTHER
+    RecordOrigin:
+      name: record_origin
+      in: query
+      schema:
+        type: string
+        enum:
+        - public_ena
+        - teaching_simulation
+        - local_upload
+        - local_pipeline
+  schemas:
+    Envelope:
+      type: object
+      required:
+      - data
+      properties:
+        data: {}
+    ErrorResponse:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+              example: INVALID_STATE_TRANSITION
+            message:
+              type: string
+              example: 只有 running 状态可以完成
+            details:
+              nullable: true
+              description: 可选的参数错误列表或补充对象
+    Meta:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          example: 12
+        total_pages:
+          type: integer
+          example: 1
+    Origin:
+      type: string
+      enum:
+      - public_ena
+      - teaching_simulation
+      - local_upload
+      - local_pipeline
+    User:
+      type: object
+      properties:
+        user_id:
+          type: integer
+          example: 4
+        username:
+          type: string
+          example: chenxiao
+        display_name:
+          type: string
+          example: 陈晓
+        lab_title:
+          type: string
+          nullable: true
+          example: 生物信息工程师
+        research_focus:
+          type: string
+          nullable: true
+        system_role:
+          type: string
+          enum:
+          - admin
+          - pi
+          - member
+        memberships:
+          type: array
+          description: 仅 /auth/me 返回
+          items:
+            type: object
+            properties:
+              project_id:
+                type: integer
+              accession:
+                type: string
+              role:
+                type: string
+                enum:
+                - viewer
+                - maintainer
+                - owner
+    ProjectMember:
+      type: object
+      properties:
+        user_id:
+          type: integer
+        username:
+          type: string
+        display_name:
+          type: string
+        lab_title:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+        role:
+          type: string
+          enum:
+          - viewer
+          - maintainer
+          - owner
+        granted_by_name:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AdminUser:
+      allOf:
+      - $ref: '#/components/schemas/User'
+      - type: object
+        properties:
+          is_active:
+            type: boolean
+          created_at:
+            type: string
+            format: date-time
+          updated_at:
+            type: string
+            format: date-time
+    Member:
+      allOf:
+      - $ref: '#/components/schemas/User'
+      - type: object
+        properties:
+          memberships:
+            type: array
+            items:
+              type: object
+              properties:
+                project_id:
+                  type: integer
+                accession:
+                  type: string
+                role:
+                  type: string
+                  enum:
+                  - viewer
+                  - maintainer
+                  - owner
+          runs_created:
+            type: integer
+          files_uploaded:
+            type: integer
+    Project:
+      type: object
+      properties:
+        project_id:
+          type: integer
+          example: 1
+        accession:
+          type: string
+          example: PRJDB3559
+          description: ENA 项目为 PRJ…，实验室新建项目为 LAB-<年份>-<序号>
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        record_origin:
+          type: string
+          enum:
+          - public_ena
+          - teaching_simulation
+          - lab_project
+        created_by:
+          type: integer
+          nullable: true
+          description: 新建该实验室项目的账号；ENA 项目为空
+        role:
+          type: string
+          enum:
+          - viewer
+          - maintainer
+          - owner
+        sample_count:
+          type: integer
+          example: 12
+        qc_passed_count:
+          type: integer
+          example: 7
+        qc_failed_count:
+          type: integer
+          example: 3
+        file_count:
+          type: integer
+        analysis_run_count:
+          type: integer
+    Sample:
+      type: object
+      properties:
+        sample_id:
+          type: integer
+        external_namespace:
+          type: string
+          example: ENA
+        external_accession:
+          type: string
+          example: SAMD00026859
+        sample_alias:
+          type: string
+          nullable: true
+        sample_title:
+          type: string
+          nullable: true
+        scientific_name:
+          type: string
+          example: Arabidopsis thaliana
+        tax_id:
+          type: integer
+          example: 3702
+        collection_date:
+          type: string
+          nullable: true
+          description: ENA原始文本，未强行解释为精确日期
+        country:
+          type: string
+          nullable: true
+        qc_status:
+          type: string
+          enum:
+          - not_assessed
+          - passed
+          - failed
+        qc_record_origin:
+          type: string
+          enum:
+          - not_assessed
+          - teaching_simulation
+        record_origin:
+          $ref: '#/components/schemas/Origin'
+        library_count:
+          type: integer
+        sequencing_run_count:
+          type: integer
+        file_count:
+          type: integer
+        latest_analysis_status:
+          type: string
+          nullable: true
+          enum:
+          - created
+          - running
+          - succeeded
+          - failed
+    Library:
+      type: object
+      properties:
+        library_id:
+          type: integer
+        sample_id:
+          type: integer
+        experiment_accession:
+          type: string
+        library_strategy:
+          type: string
+        library_layout:
+          type: string
+          enum:
+          - SINGLE
+          - PAIRED
+        record_origin:
+          $ref: '#/components/schemas/Origin'
+        sequencing_runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/SequencingRun'
+    SequencingRun:
+      type: object
+      properties:
+        sequencing_run_id:
+          type: integer
+        library_id:
+          type: integer
+        run_accession:
+          type: string
+        instrument_platform:
+          type: string
+          nullable: true
+        instrument_model:
+          type: string
+          nullable: true
+        first_public:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          enum:
+          - planned
+          - running
+          - completed
+          - failed
+        record_origin:
+          $ref: '#/components/schemas/Origin'
+    DataFile:
+      type: object
+      properties:
+        file_id:
+          type: integer
+        file_name:
+          type: string
+        storage_uri:
+          type: string
+          description: 远程HTTPS引用或受控相对路径
+        file_format:
+          type: string
+        size_bytes:
+          type: integer
+          nullable: true
+        checksum_algorithm:
+          type: string
+          nullable: true
+          enum:
+          - MD5
+          - SHA256
+        checksum_value:
+          type: string
+          nullable: true
+        is_remote:
+          type: boolean
+        sequencing_run_id:
+          type: integer
+          nullable: true
+          description: 产生该 FASTQ 的测序记录；ENA 远程文件必有
+        record_origin:
+          $ref: '#/components/schemas/Origin'
+        created_at:
+          type: string
+          format: date-time
+        input_role:
+          type: string
+        output_role:
+          type: string
+        is_required:
+          type: boolean
+        uploaded_by:
+          type: integer
+          nullable: true
+        uploaded_by_name:
+          type: string
+          nullable: true
+        format_check:
+          type: object
+          nullable: true
+          description: 上传时的格式校验摘要（format、compressed、records 等）
+    Workflow:
+      type: object
+      properties:
+        workflow_version_id:
+          type: integer
+        workflow_name:
+          type: string
+          example: variant-call
+        version:
+          type: string
+          example: 1.1.0
+        container_image:
+          type: string
+        container_digest:
+          type: string
+          nullable: true
+          description: 教学容器标识未拉取时为null
+        definition_json:
+          type: object
+        definition_checksum:
+          type: string
+        record_origin:
+          type: string
+          enum:
+          - teaching_simulation
+          - builtin_pipeline
+    Run:
+      type: object
+      properties:
+        analysis_run_id:
+          type: integer
+        project_id:
+          type: integer
+        project_accession:
+          type: string
+        sample_id:
+          type: integer
+        sample_accession:
+          type: string
+        run_label:
+          type: string
+        workflow_version_id:
+          type: integer
+        workflow_name:
+          type: string
+        version:
+          type: string
+        parameters:
+          type: object
+        status:
+          type: string
+          enum:
+          - created
+          - running
+          - succeeded
+          - failed
+        review_status:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+        reviewed_by:
+          type: integer
+          nullable: true
+        reviewed_at:
+          type: string
+          format: date-time
+          nullable: true
+        review_note:
+          type: string
+          nullable: true
+        created_by:
+          type: integer
+        creator_name:
+          type: string
+        retry_of_run_id:
+          type: integer
+          nullable: true
+        workflow_outputs:
+          type: array
+          nullable: true
+          description: 流程定义声明的输出用途及是否必需
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+              required:
+                type: boolean
+        failure_reason:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        row_version:
+          type: integer
+        record_origin:
+          type: string
+          enum:
+          - teaching_simulation
+          - local_pipeline
+        workflow_origin:
+          type: string
+          enum:
+          - teaching_simulation
+          - builtin_pipeline
+        creator_title:
+          type: string
+          nullable: true
+        input_count:
+          type: integer
+        output_count:
+          type: integer
+    LoginRequest:
+      type: object
+      required:
+      - username
+      - password
+      properties:
+        username:
+          type: string
+          example: chenxiao
+        password:
+          type: string
+          format: password
+    QcRequest:
+      type: object
+      required:
+      - project_id
+      - metric_name
+      - metric_value
+      - unit
+      - qc_status
+      properties:
+        project_id:
+          type: integer
+          minimum: 1
+        metric_name:
+          type: string
+          maxLength: 100
+          example: concentration
+        metric_value:
+          type: number
+          example: 28.5
+        unit:
+          type: string
+          maxLength: 30
+          example: ng/uL
+        qc_status:
+          type: string
+          enum:
+          - passed
+          - failed
+    QcMeasurement:
+      type: object
+      properties:
+        qc_measurement_id:
+          type: integer
+        sample_id:
+          type: integer
+        metric_name:
+          type: string
+        metric_value:
+          type: number
+        unit:
+          type: string
+        qc_status:
+          type: string
+          enum:
+          - passed
+          - failed
+          - warning
+        measured_by:
+          type: integer
+        measured_by_name:
+          type: string
+        measured_at:
+          type: string
+          format: date-time
+        record_origin:
+          type: string
+          enum:
+          - teaching_simulation
+    CreateRunRequest:
+      type: object
+      required:
+      - project_id
+      - sample_id
+      - workflow_version_id
+      - run_label
+      - parameters
+      - input_file_ids
+      properties:
+        project_id:
+          type: integer
+          minimum: 1
+        sample_id:
+          type: integer
+          minimum: 1
+        workflow_version_id:
+          type: integer
+          minimum: 1
+        run_label:
+          type: string
+          minLength: 1
+          maxLength: 150
+          example: DEMO-UI-001
+        parameters:
+          type: object
+          example:
+            reference: simulated_reference_v1
+            min_mapping_quality: 20
+            threads: 2
+        input_file_ids:
+          type: array
+          minItems: 1
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 1
+    CompletionRequest:
+      type: object
+      required:
+      - outputs
+      properties:
+        outputs:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            required:
+            - file_name
+            - output_role
+            - is_required
+            properties:
+              file_name:
+                type: string
+                minLength: 1
+                maxLength: 255
+                example: teaching_variant_output.vcf
+              output_role:
+                type: string
+                minLength: 1
+                maxLength: 100
+                example: variants
+              is_required:
+                type: boolean
+                example: true
+    StatusEvent:
+      type: object
+      properties:
+        status_event_id:
+          type: integer
+        analysis_run_id:
+          type: integer
+        from_status:
+          type: string
+          nullable: true
+          enum:
+          - created
+          - running
+          - succeeded
+          - failed
+        to_status:
+          type: string
+          enum:
+          - created
+          - running
+          - succeeded
+          - failed
+        actor_id:
+          type: integer
+        actor_name:
+          type: string
+        event_at:
+          type: string
+          format: date-time
+        note:
+          type: string
+          nullable: true
+    ImportBatch:
+      type: object
+      properties:
+        import_batch_id:
+          type: integer
+        source_name:
+          type: string
+        request_urls:
+          type: object
+        accessed_at:
+          type: string
+          format: date-time
+        release_version:
+          type: string
+          nullable: true
+        raw_sha256:
+          type: string
+        subset_sha256:
+          type: string
+        input_count:
+          type: integer
+        inserted_count:
+          type: integer
+        duplicate_count:
+          type: integer
+        updated_count:
+          type: integer
+        rejected_count:
+          type: integer
+        status:
+          type: string
+          enum:
+          - running
+          - succeeded
+          - failed
+        created_at:
+          type: string
+          format: date-time
+    UserResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            $ref: '#/components/schemas/User'
+    SampleListResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/Sample'
+          meta:
+            $ref: '#/components/schemas/Meta'
+    LibraryListResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/Library'
+          meta:
+            $ref: '#/components/schemas/Meta'
+    SequencingRunListResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/SequencingRun'
+          meta:
+            $ref: '#/components/schemas/Meta'
+    FileListResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/DataFile'
+          meta:
+            $ref: '#/components/schemas/Meta'
+    StagingFileListResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              type: object
+              properties:
+                file_name:
+                  type: string
+                size_bytes:
+                  type: integer
+                checksum_algorithm:
+                  type: string
+                  enum:
+                  - SHA256
+                checksum_value:
+                  type: string
+                file_format:
+                  type: string
+                record_origin:
+                  type: string
+                  enum:
+                  - teaching_simulation
+    SampleDetailResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              sample:
+                $ref: '#/components/schemas/Sample'
+              projects:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Project'
+              libraries:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Library'
+    QcListResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/QcMeasurement'
+    QcResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            $ref: '#/components/schemas/QcMeasurement'
+    WorkflowListResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/Workflow'
+    RunListResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/Run'
+          meta:
+            $ref: '#/components/schemas/Meta'
+    EventListResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/StatusEvent'
+    ImportBatchListResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/ImportBatch'
+          meta:
+            $ref: '#/components/schemas/Meta'
+    ProjectStatsResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              awaiting_review_count:
+                type: integer
+                description: 状态为 succeeded 且 review_status 为 pending 的运行数
+              status_counts:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    status:
+                      type: string
+                      enum:
+                      - created
+                      - running
+                      - succeeded
+                      - failed
+                    count:
+                      type: integer
+              review_counts:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    review_status:
+                      type: string
+                      enum:
+                      - pending
+                      - approved
+                      - rejected
+                    count:
+                      type: integer
+              workflow_summary:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    project_id:
+                      type: integer
+                    project_accession:
+                      type: string
+                    workflow_version_id:
+                      type: integer
+                    workflow_name:
+                      type: string
+                    version:
+                      type: string
+                    run_count:
+                      type: integer
+                    succeeded_count:
+                      type: integer
+                    failed_count:
+                      type: integer
+                    success_rate_percent:
+                      type: number
+                      nullable: true
+    ProvenanceResponse:
+      allOf:
+      - $ref: '#/components/schemas/Envelope'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              run:
+                $ref: '#/components/schemas/Run'
+              inputs:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DataFile'
+              outputs:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DataFile'
+              retry_ancestors:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Run'
+              retry_descendants:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Run'
+  responses:
+    BadRequest:
+      description: JSON、参数、筛选枚举或业务输入无效
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: 缺少、无效或过期 Bearer Token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: 无项目权限，或操作需要更高的项目角色（MAINTAINER_REQUIRED、OWNER_REQUIRED）或管理员（ADMIN_REQUIRED）、课题组长（PI_REQUIRED），或样本不可共享（SAMPLE_NOT_SHAREABLE）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: 请求的对象不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: 状态、唯一性、审核或完整性冲突
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: 服务或数据库不可用
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    RunResponse:
+      description: 运行详情
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Envelope'
+            - type: object
+              properties:
+                data:
+                  $ref: '#/components/schemas/Run'
+    MemberResponse:
+      description: 成员及其项目角色
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Envelope'
+            - type: object
+              properties:
+                data:
+                  $ref: '#/components/schemas/ProjectMember'
+    AdminUserResponse:
+      description: 账号详情（不含密码散列）
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Envelope'
+            - type: object
+              properties:
+                data:
+                  $ref: '#/components/schemas/AdminUser'
+    RunCreated:
+      description: 新运行创建成功
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Envelope'
+            - type: object
+              properties:
+                data:
+                  $ref: '#/components/schemas/Run'
+security:
+- bearerAuth: []

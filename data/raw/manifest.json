@@ -1,0 +1,35 @@
+{
+  "source_name": "European Nucleotide Archive (ENA) Portal API",
+  "source_documentation": "https://ena-docs.readthedocs.io/en/latest/retrieval/programmatic-access/advanced-search.html",
+  "request_urls": {
+    "PRJDB3559": "https://www.ebi.ac.uk/ena/portal/api/search?result=read_run&query=study_accession%3D%22PRJDB3559%22&fields=run_accession%2Cexperiment_accession%2Cexperiment_title%2Cstudy_accession%2Cstudy_title%2Csample_accession%2Csample_alias%2Csample_title%2Cscientific_name%2Ctax_id%2Clibrary_strategy%2Clibrary_layout%2Cinstrument_platform%2Cinstrument_model%2Cfastq_ftp%2Cfastq_md5%2Cfastq_bytes%2Cfirst_public%2Ccollection_date%2Ccountry&format=json&limit=200",
+    "PRJNA392312": "https://www.ebi.ac.uk/ena/portal/api/search?result=read_run&query=study_accession%3D%22PRJNA392312%22&fields=run_accession%2Cexperiment_accession%2Cexperiment_title%2Cstudy_accession%2Cstudy_title%2Csample_accession%2Csample_alias%2Csample_title%2Cscientific_name%2Ctax_id%2Clibrary_strategy%2Clibrary_layout%2Cinstrument_platform%2Cinstrument_model%2Cfastq_ftp%2Cfastq_md5%2Cfastq_bytes%2Cfirst_public%2Ccollection_date%2Ccountry&format=json&limit=200",
+    "PRJDB2980": "https://www.ebi.ac.uk/ena/portal/api/search?result=read_run&query=study_accession%3D%22PRJDB2980%22&fields=run_accession%2Cexperiment_accession%2Cexperiment_title%2Cstudy_accession%2Cstudy_title%2Csample_accession%2Csample_alias%2Csample_title%2Cscientific_name%2Ctax_id%2Clibrary_strategy%2Clibrary_layout%2Cinstrument_platform%2Cinstrument_model%2Cfastq_ftp%2Cfastq_md5%2Cfastq_bytes%2Cfirst_public%2Ccollection_date%2Ccountry&format=json&limit=200"
+  },
+  "accessed_at": "2026-11-28T07:26:00.636036+00:00",
+  "release_version": null,
+  "snapshot_identity": "accessed_at + raw_sha256",
+  "raw_file": "data/raw/ena_read_run.json",
+  "raw_sha256": "2d664f576c0ce4eb688c467c9eae31a9733be2b1b37569b37f50a70cae13c72d",
+  "subset_file": "data/processed/ena_metadata_subset.json",
+  "subset_sha256": "ce1126bed5c8cf5c9271d8bd8ff9233785374200f2675cd60ab425e338889321",
+  "raw_run_records": 331,
+  "subset_run_records": 48,
+  "subset_samples": 36,
+  "per_study": {
+    "PRJDB3559": {
+      "samples": 12,
+      "runs": 12
+    },
+    "PRJNA392312": {
+      "samples": 12,
+      "runs": 12
+    },
+    "PRJDB2980": {
+      "samples": 12,
+      "runs": 24
+    }
+  },
+  "selection_rule": "Sort sample_accession within each study; keep at most 12 samples and all their run records.",
+  "simulation_boundary": "ENA study/sample/experiment/run/FASTQ metadata are public records. Local QC labels, workflow versions, analysis runs and result files are teaching simulations."
+}

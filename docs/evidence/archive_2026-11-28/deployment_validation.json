@@ -1,0 +1,29 @@
+{
+  "generated_at": "2026-11-28T12:41:38.701826+00:00",
+  "static_structure_checks_passed": true,
+  "services": [
+    "db",
+    "init",
+    "backend",
+    "frontend",
+    "dbadmin"
+  ],
+  "persistent_volumes": [
+    "postgres_data",
+    "app_data"
+  ],
+  "database_and_backend_have_no_host_ports": true,
+  "nginx_preserves_api_prefix_and_has_spa_fallback": true,
+  "unknown_api_paths_cannot_use_spa_fallback": true,
+  "compose_config_exit_code": 0,
+  "docker_cli_version": "29.0.1",
+  "docker_engine_reachable": true,
+  "docker_engine_version": "29.0.1",
+  "running_services": [
+    "backend",
+    "db",
+    "frontend"
+  ],
+  "containers_built_and_started": true,
+  "runtime_note": "Static/configuration checks and observed Compose service state only. Image pulls, container startup, reverse-proxy requests, initialization reruns and restart persistence are not claimed by this script."
+}

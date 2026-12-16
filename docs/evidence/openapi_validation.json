@@ -1,0 +1,193 @@
+{
+  "generated_at": "2026-12-16T13:59:51.646224+00:00",
+  "openapi_version": "3.0.3",
+  "operation_count": 45,
+  "local_reference_count": 334,
+  "all_local_references_resolve": true,
+  "all_operations_have_summaries_and_responses": true,
+  "matches_flask_methods_and_paths": true,
+  "path_comparison": "OpenAPI and Flask URI templates are identical after normalizing placeholder spelling such as projectId/project_id",
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/admin/projects"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/users"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/users"
+    },
+    {
+      "method": "PATCH",
+      "path": "/admin/users/{userid}"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/users/{userid}/password"
+    },
+    {
+      "method": "GET",
+      "path": "/analysis-runs"
+    },
+    {
+      "method": "POST",
+      "path": "/analysis-runs"
+    },
+    {
+      "method": "GET",
+      "path": "/analysis-runs/{runid}"
+    },
+    {
+      "method": "POST",
+      "path": "/analysis-runs/{runid}/completion"
+    },
+    {
+      "method": "GET",
+      "path": "/analysis-runs/{runid}/events"
+    },
+    {
+      "method": "POST",
+      "path": "/analysis-runs/{runid}/execute"
+    },
+    {
+      "method": "POST",
+      "path": "/analysis-runs/{runid}/fail"
+    },
+    {
+      "method": "GET",
+      "path": "/analysis-runs/{runid}/provenance"
+    },
+    {
+      "method": "GET",
+      "path": "/analysis-runs/{runid}/qc"
+    },
+    {
+      "method": "POST",
+      "path": "/analysis-runs/{runid}/retry"
+    },
+    {
+      "method": "POST",
+      "path": "/analysis-runs/{runid}/review"
+    },
+    {
+      "method": "POST",
+      "path": "/analysis-runs/{runid}/start"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/login"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/me"
+    },
+    {
+      "method": "GET",
+      "path": "/files/{fileid}/download"
+    },
+    {
+      "method": "GET",
+      "path": "/files/{fileid}/preview"
+    },
+    {
+      "method": "GET",
+      "path": "/health"
+    },
+    {
+      "method": "GET",
+      "path": "/import-batches"
+    },
+    {
+      "method": "GET",
+      "path": "/members"
+    },
+    {
+      "method": "GET",
+      "path": "/projects"
+    },
+    {
+      "method": "POST",
+      "path": "/projects"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}/files"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}/libraries"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}/members"
+    },
+    {
+      "method": "DELETE",
+      "path": "/projects/{projectid}/members/{userid}"
+    },
+    {
+      "method": "PUT",
+      "path": "/projects/{projectid}/members/{userid}"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}/samples"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/{projectid}/samples"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}/sequencing-runs"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}/staging-files"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{projectid}/stats"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/{projectid}/uploads"
+    },
+    {
+      "method": "GET",
+      "path": "/samples"
+    },
+    {
+      "method": "GET",
+      "path": "/samples/{sampleid}"
+    },
+    {
+      "method": "GET",
+      "path": "/samples/{sampleid}/files"
+    },
+    {
+      "method": "GET",
+      "path": "/samples/{sampleid}/qc"
+    },
+    {
+      "method": "POST",
+      "path": "/samples/{sampleid}/qc"
+    },
+    {
+      "method": "GET",
+      "path": "/users"
+    },
+    {
+      "method": "GET",
+      "path": "/workflows"
+    }
+  ],
+  "scope_note": "Structural checks and exact Flask method/path comparison; this is not a live HTTP contract test for every response schema."
+}

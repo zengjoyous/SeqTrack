@@ -1,0 +1,107 @@
+{
+  "generated_at": "2026-12-16T13:46:27.672137+00:00",
+  "base_url": "http://127.0.0.1:8080",
+  "run_label": "variant-call-134604",
+  "run_id": 30,
+  "pipeline_run_id": 31,
+  "created_account": "xunuo4604",
+  "steps": [
+    {
+      "step": "maintainer signs in; overview shows stats and to-dos",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "register a simulated run through the form",
+      "passed": true,
+      "detail": "run #30"
+    },
+    {
+      "step": "start, then record a staged output and succeed in one transaction",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "a broken FASTQ is refused with a reason and nothing is stored",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "a valid FASTQ is format-checked, hashed and registered",
+      "passed": true,
+      "detail": "file #98"
+    },
+    {
+      "step": "execute fastq-qc: outputs and metrics recorded with success",
+      "passed": true,
+      "detail": "run #31, Q30 87.5%"
+    },
+    {
+      "step": "a maintainer cannot review: the page says it waits for an owner",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "admin creates an account and makes it a viewer of the project",
+      "passed": true,
+      "detail": "xunuo4604"
+    },
+    {
+      "step": "owner (English UI) approves the pipeline result from My reviews",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "owner promotes the new account to maintainer",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "PI opens a lab project with samples he owns and becomes its owner",
+      "passed": true,
+      "detail": "LAB-2026-001, 12 samples"
+    },
+    {
+      "step": "the new account signs in and may register runs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "viewer sees the run but no write controls",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "viewer is refused a run of another project",
+      "passed": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "step": "no horizontal overflow at 390 px",
+      "passed": true,
+      "detail": "{\"overview\": 390, \"samples\": 390, \"files\": 390, \"runs\": 390, \"run_detail\": 390, \"members\": 390, \"users\": 390, \"new_project\": 390}"
+    },
+    {
+      "step": "no uncaught page errors",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "screenshots": [
+    "docs/assets/ui/admin_users.png",
+    "docs/assets/ui/login.png",
+    "docs/assets/ui/members.png",
+    "docs/assets/ui/overview.png",
+    "docs/assets/ui/phone_menu.png",
+    "docs/assets/ui/phone_run_detail.png",
+    "docs/assets/ui/pipeline_run.png",
+    "docs/assets/ui/project_created.png",
+    "docs/assets/ui/project_new.png",
+    "docs/assets/ui/register.png",
+    "docs/assets/ui/retry_lineage.png",
+    "docs/assets/ui/reviews.png",
+    "docs/assets/ui/run_detail.png",
+    "docs/assets/ui/upload.png"
+  ],
+  "note": "Writes one simulated run, one uploaded synthetic FASTQ, one executed fastq-qc run and one account. Passwords come from the environment or are random and are not recorded."
+}

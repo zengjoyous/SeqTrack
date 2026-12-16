@@ -1,0 +1,12 @@
+##fileformat=VCFv4.2
+##source=SeqTrack-teaching-simulation
+##note=Teaching simulation; not a biological result
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+sim_chr1	1037	.	A	T	12	PASS	DP=3
+sim_chr2	1074	.	A	T	12	PASS	DP=3
+sim_chr3	1111	.	A	T	12	PASS	DP=3
+sim_chr4	1148	.	A	T	12	PASS	DP=3
+sim_chr5	1185	.	A	T	12	PASS	DP=3
+sim_chr6	1222	.	A	T	12	PASS	DP=3
+sim_chr7	1259	.	A	T	12	PASS	DP=3
+sim_chr8	1296	.	A	T	12	PASS	DP=3

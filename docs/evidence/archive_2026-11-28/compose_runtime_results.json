@@ -1,0 +1,52 @@
+{
+  "generated_at": "2026-11-28T12:41:25.454543+00:00",
+  "base_url": "http://127.0.0.1:8080",
+  "database_backend_frontend_healthy": true,
+  "initialization_rerun": {
+    "exit_code": 0,
+    "persistent_counts_before": {
+      "projects": 3,
+      "samples": 36,
+      "analysis_runs": 12,
+      "status_events": 27,
+      "run_outputs": 3
+    },
+    "persistent_counts_after": {
+      "projects": 3,
+      "samples": 36,
+      "analysis_runs": 12,
+      "status_events": 27,
+      "run_outputs": 3
+    },
+    "counts_unchanged": true
+  },
+  "routes": {
+    "/healthz": {
+      "status": 200,
+      "content_type": "text/plain"
+    },
+    "/api/v1/health": {
+      "status": 200,
+      "content_type": "application/json"
+    },
+    "/projects/1": {
+      "status": 200,
+      "content_type": "text/html"
+    },
+    "/api/v1/not-a-route": {
+      "status": 404,
+      "content_type": "application/json"
+    },
+    "/api/not-v1": {
+      "status": 404,
+      "content_type": "application/json"
+    }
+  },
+  "backend_runs_as_non_root": true,
+  "backend_administrator_credentials_absent": true,
+  "restart_persistence": {
+    "performed": true,
+    "counts_unchanged": true
+  },
+  "scope_note": "These are actual requests and container/database checks against the local Compose deployment; no production or external service is implied."
+}

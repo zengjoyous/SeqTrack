@@ -1,0 +1,12 @@
+##fileformat=VCFv4.2
+##contig=<ID=chr1,length=2400>
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Depth">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+chr1	abc	.	A	G	60	PASS	DP=32
+chr1	240	.	C	T	55	PASS	DP=28
+chr1	388	.	G	A	12	PASS	DP=9
+chr1	512	.	T	C	48	PASS	DP=30
+chr1	777	.	A	C	70	PASS	DP=41
+chr1	930	.	G	T	22	PASS	DP=14
+chr1	1203	.	C	G	66	PASS	DP=35
+chr1	1500	.	T	A	51	PASS	DP=27

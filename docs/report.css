@@ -1,0 +1,87 @@
+/* Print stylesheet for scripts/render_report.py (pandoc HTML -> Chromium PDF). */
+@page { size: A4; }
+@page wide { size: A4 landscape; }
+.landscape { page: wide; break-before: page; break-after: page; }
+.landscape figure, .landscape p { margin: 0; }
+.landscape img { width: 100%; max-height: 148mm; object-fit: contain; }
+.landscape h1 { margin: 0 0 4mm; }
+
+:root {
+  --ink: #1f1e1d; --ink-2: #4a4843; --muted: #8a867c;
+  --line: #e2ddd1; --rail: #f4f2ec; --accent: #c96442; --accent-soft: #f6e8e0;
+}
+
+html { font-size: 10.4pt; }
+body {
+  max-width: none; margin: 0; padding: 0;
+  font-family: "Noto Serif CJK SC", "Songti SC", serif;
+  line-height: 1.78; color: var(--ink); background: #fff;
+  text-align: left;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+p { margin: 0 0 .7em; orphans: 3; widows: 3; }
+strong { font-weight: 700; }
+a { color: var(--accent); text-decoration: none; }
+code { font-family: "Noto Sans Mono CJK SC", monospace; font-size: .86em; color: #6b3a22; background: var(--rail); padding: .05em .3em; border-radius: 3px; overflow-wrap: anywhere; }
+pre { background: #2b2a27; color: #efe9dc; padding: 10px 14px; border-radius: 6px; font-size: 8.4pt; line-height: 1.55; white-space: pre-wrap; break-inside: avoid; }
+pre code { background: none; color: inherit; padding: 0; }
+
+/* Cover */
+#title-block-header { display: block; box-sizing: border-box; height: 255mm; padding: 78mm 6mm 0; break-after: page; overflow: hidden; }
+#title-block-header::before { content: ""; display: block; width: 46px; height: 5px; margin-bottom: 26px; background: var(--accent); border-radius: 3px; }
+#title-block-header .title { font-size: 26pt; line-height: 1.3; font-weight: 600; margin: 0 0 12px; text-align: left; letter-spacing: -.01em; }
+#title-block-header .subtitle { font-family: "Noto Sans CJK SC", sans-serif; font-size: 12pt; color: var(--ink-2); font-weight: 400; margin: 0 0 54px; text-align: left; }
+#title-block-header .author, #title-block-header .date { font-family: "Noto Sans CJK SC", sans-serif; font-size: 10.5pt; color: var(--ink-2); margin: 2px 0; text-align: left; }
+
+/* TOC */
+nav#TOC { break-after: page; }
+nav#TOC::before { content: "目录"; display: block; font-size: 18pt; font-weight: 600; margin: 0 0 14px; }
+nav#TOC > h2 { display: none; }
+nav#TOC ul { list-style: none; padding-left: 0; margin: 0; }
+nav#TOC { font-size: 9.4pt; line-height: 1.55; }
+nav#TOC > ul > li { margin: 5px 0 1px; font-weight: 600; }
+nav#TOC ul ul { padding-left: 2.2em; font-weight: 400; font-size: .94em; }
+nav#TOC ul ul li { margin: 0; }
+nav#TOC a { color: var(--ink); }
+.toc-section-number { display: inline-block; min-width: 2.2em; color: var(--accent); }
+
+/* Headings */
+h1, h2, h3 { font-weight: 600; line-height: 1.35; text-align: left; break-after: avoid; }
+h1 { font-size: 17pt; margin: 30px 0 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+h1.unnumbered:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+/* 摘要独占一页，正文从新页开始；之后各章连续排版 */
+section#摘要, .abstract-end { break-after: page; }
+h2 { font-size: 12.6pt; margin: 22px 0 8px; }
+h3 { font-family: "Noto Sans CJK SC", sans-serif; font-size: 10.6pt; margin: 16px 0 6px; color: var(--ink-2); }
+.header-section-number { color: var(--accent); margin-right: .55em; }
+
+/* Lists, quotes */
+ul, ol { padding-left: 1.5em; margin: 0 0 .8em; }
+li { margin: .15em 0; }
+blockquote { margin: 10px 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--rail); color: var(--ink-2); border-radius: 0 6px 6px 0; }
+blockquote p:last-child { margin: 0; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-family: "Noto Sans CJK SC", sans-serif; font-size: 8.5pt; line-height: 1.5; text-align: left; break-inside: auto; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { white-space: nowrap; padding: 5px 7px; border-bottom: 1.2px solid var(--ink-2); font-weight: 600; color: var(--ink); background: none; vertical-align: bottom; }
+td { padding: 5px 7px; border-bottom: .6px solid var(--line); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 1px solid var(--ink-2); }
+td code, th code { font-size: .92em; }
+caption { caption-side: top; text-align: left; font-size: 9pt; color: var(--muted); padding-bottom: 4px; }
+
+/* Figures */
+figure { margin: 10px 0 12px; break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; height: auto; }
+img.shot { border: .6px solid var(--line); border-radius: 6px; }
+figcaption { margin-top: 6px; font-family: "Noto Sans CJK SC", sans-serif; font-size: 8.6pt; color: var(--muted); text-align: center; }
+img { max-width: 100%; }
+
+/* Callouts written as fenced divs */
+.note { margin: 10px 0 14px; padding: 9px 14px; background: var(--accent-soft); border-radius: 6px; font-size: .95em; break-inside: avoid; }
+.note p:last-child { margin: 0; }
+.keyfacts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 16px; font-family: "Noto Sans CJK SC", sans-serif; }
+.keyfacts p { margin: 0; padding: 8px 10px; background: var(--rail); border-radius: 6px; font-size: 8.4pt; color: var(--ink-2); line-height: 1.4; text-align: left; }
+.keyfacts strong { display: block; font-family: "Noto Serif CJK SC", serif; font-size: 15pt; color: var(--ink); }
+.pagebreak { break-after: page; }

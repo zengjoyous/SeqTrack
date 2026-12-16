@@ -1,0 +1,6 @@
+##fileformat=VCFv4.2
+##source=SeqTrack-teaching-simulation
+##note=Teaching simulation; not a biological result
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+sim_chr1	101	.	A	G	99	PASS	DP=42
+sim_chr2	2210	.	C	T	87	PASS	DP=35

@@ -1,0 +1,92 @@
+{
+  "generated_at": "2026-12-16T13:46:02.998419+00:00",
+  "topology": "Nginx (deploy/nginx.conf, upstream changed to 127.0.0.1:8000) -> Gunicorn 2 workers x 4 threads -> PostgreSQL; no containers",
+  "versions": {
+    "postgresql": "PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+    "nginx": "nginx version: nginx/1.24.0 (Ubuntu)"
+  },
+  "base_url": "http://127.0.0.1:8080",
+  "initialization_rerun": {
+    "exit_code": 0,
+    "counts_before": {
+      "projects": 3,
+      "samples": 36,
+      "analysis_runs": 29,
+      "status_events": 76,
+      "run_outputs": 24,
+      "data_files": 96,
+      "uploaded_files": 12,
+      "qc_measurements": 113,
+      "import_batches": 1,
+      "migrations": 7
+    },
+    "counts_after": {
+      "projects": 3,
+      "samples": 36,
+      "analysis_runs": 29,
+      "status_events": 76,
+      "run_outputs": 24,
+      "data_files": 96,
+      "uploaded_files": 12,
+      "qc_measurements": 113,
+      "import_batches": 1,
+      "migrations": 7
+    },
+    "counts_unchanged": true
+  },
+  "routes": {
+    "/healthz": {
+      "status": 200,
+      "content_type": "text/plain"
+    },
+    "/api/v1/health": {
+      "status": 200,
+      "content_type": "application/json"
+    },
+    "/projects/1": {
+      "status": 200,
+      "content_type": "text/html"
+    },
+    "/runs/3": {
+      "status": 200,
+      "content_type": "text/html"
+    },
+    "/api/v1/not-a-route": {
+      "status": 404,
+      "content_type": "application/json"
+    },
+    "/api/not-v1": {
+      "status": 404,
+      "content_type": "application/json"
+    }
+  },
+  "backend": {
+    "uid": 996,
+    "non_root": true,
+    "administrator_credentials_absent": true,
+    "uses_application_role_variables": true
+  },
+  "restart_persistence": {
+    "performed": true,
+    "counts_after_restart": {
+      "projects": 3,
+      "samples": 36,
+      "analysis_runs": 29,
+      "status_events": 76,
+      "run_outputs": 24,
+      "data_files": 96,
+      "uploaded_files": 12,
+      "qc_measurements": 113,
+      "import_batches": 1,
+      "migrations": 7
+    },
+    "counts_unchanged": true,
+    "backend_identity_after_restart": {
+      "uid": 996,
+      "non_root": true,
+      "administrator_credentials_absent": true,
+      "uses_application_role_variables": true
+    }
+  },
+  "scope_note": "Actual HTTP requests and database counts against a local non-container deployment. It checks the same items as verify_compose_runtime.py but is not evidence that the Docker images build or start."
+}

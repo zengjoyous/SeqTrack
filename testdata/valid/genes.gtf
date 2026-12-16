@@ -1,0 +1,9 @@
+chr1	testdata	gene	100	700	.	+	.	gene_id "G1"; transcript_id "G1.1";
+chr1	testdata	exon	100	700	.	+	.	gene_id "G1"; transcript_id "G1.1";
+chr1	testdata	CDS	100	700	.	+	0	gene_id "G1"; transcript_id "G1.1";
+chr1	testdata	gene	900	1600	.	-	.	gene_id "G2"; transcript_id "G2.1";
+chr1	testdata	exon	900	1600	.	-	.	gene_id "G2"; transcript_id "G2.1";
+chr1	testdata	CDS	900	1600	.	-	0	gene_id "G2"; transcript_id "G2.1";
+chr1	testdata	gene	1800	2300	.	+	.	gene_id "G3"; transcript_id "G3.1";
+chr1	testdata	exon	1800	2300	.	+	.	gene_id "G3"; transcript_id "G3.1";
+chr1	testdata	CDS	1800	2300	.	+	0	gene_id "G3"; transcript_id "G3.1";

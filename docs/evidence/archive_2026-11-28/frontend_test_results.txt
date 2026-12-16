@@ -1,0 +1,14 @@
+
+> seqtrack-p08-frontend@1.0.0 test
+> vitest run
+
+
+ RUN  v4.1.12 D:/BIODMS/P08_SeqTrack/frontend
+
+ ✓ src/utils/format.test.js (4 tests) 3ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  16:17:40
+   Duration  183ms (transform 23ms, setup 0ms, import 35ms, tests 3ms, environment 0ms)
+

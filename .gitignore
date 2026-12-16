@@ -1,0 +1,19 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules/
+frontend/dist/
+*.log
+*.dump
+*.backup
+backups/
+.DS_Store
+.qoder-*
+coverage/
+htmlcov/
+# generated at runtime by uploads and executed pipelines
+data/uploads/
+data/results/*/runs/
+data/results/.work/

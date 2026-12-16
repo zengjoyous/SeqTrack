@@ -1,0 +1,181 @@
+name: seqtrack-p08
+
+services:
+  db:
+    image: postgres:17.11-alpine
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-seqtrack_p08}"
+      POSTGRES_USER: "${POSTGRES_USER:-seqtrack_admin}"
+      # Keep POSTGRES_PASSWORD from env_file literal; do not re-interpolate '$'.
+      APP_DB_PASSWORD:
+      SECRET_KEY:
+      SEED_LAB_PASSWORD:
+      DATABASE_URL:
+      ADMIN_DATABASE_URL:
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks:
+      - seqtrack_internal
+
+  init:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    restart: "no"
+    env_file:
+      - .env
+    entrypoint: ["python", "/app/scripts/docker_init.py"]
+    command: []
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: "${POSTGRES_DB:-seqtrack_p08}"
+      PGUSER: "${POSTGRES_USER:-seqtrack_admin}"
+      PGPASSWORD:
+      APP_DB_USER: seqtrack_app
+      SECRET_KEY:
+      DATABASE_URL:
+      ADMIN_DATABASE_URL:
+      DATA_ROOT: /app/data
+    volumes:
+      - app_data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - seqtrack_internal
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    env_file:
+      - .env
+    entrypoint: ["/usr/local/bin/seqtrack-entrypoint"]
+    command:
+      - gunicorn
+      - --bind
+      - 0.0.0.0:8000
+      - --workers
+      - "${GUNICORN_WORKERS:-2}"
+      - --threads
+      - "${GUNICORN_THREADS:-4}"
+      - --timeout
+      - "60"
+      - --access-logfile
+      - "-"
+      - --error-logfile
+      - "-"
+      - wsgi:app
+    environment:
+      APP_DB_HOST: db
+      APP_DB_PORT: "5432"
+      APP_DB_NAME: "${POSTGRES_DB:-seqtrack_p08}"
+      APP_DB_USER: seqtrack_app
+      SECRET_KEY: "${SECRET_KEY:?SECRET_KEY must be set}"
+      TOKEN_EXPIRES_HOURS: "${TOKEN_EXPIRES_HOURS:-8}"
+      DATA_ROOT: /app/data
+      UPLOAD_MAX_BYTES: "${UPLOAD_MAX_BYTES:-20971520}"
+      POSTGRES_PASSWORD: ""
+      SEED_LAB_PASSWORD: ""
+      DATABASE_URL: ""
+      ADMIN_DATABASE_URL: ""
+      PGPASSWORD: ""
+      PGUSER: ""
+    volumes:
+      - app_data:/app/data
+    expose:
+      - "8000"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3).read()"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - seqtrack_internal
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    networks:
+      - seqtrack_internal
+
+  dbadmin:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: db-admin
+    profiles: ["tools"]
+    user: root
+    env_file:
+      - .env
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: "${POSTGRES_USER:-seqtrack_admin}"
+      PGPASSWORD:
+      PGMAINTENANCEDB: postgres
+      APP_DB_USER: seqtrack_app
+      APP_DB_PASSWORD:
+      SECRET_KEY:
+      SEED_LAB_PASSWORD:
+      DATABASE_URL:
+      ADMIN_DATABASE_URL:
+      DATA_ROOT: /app/data
+    volumes:
+      - ./backups:/app/backups
+      - app_data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - seqtrack_internal
+
+volumes:
+  postgres_data:
+  app_data:
+
+networks:
+  seqtrack_internal:
+    driver: bridge

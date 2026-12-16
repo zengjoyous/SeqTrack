@@ -1,0 +1,699 @@
+{
+  "generated_at": "2026-12-16T13:46:30.435671+00:00",
+  "base_url": "http://127.0.0.1:8080",
+  "passed": 115,
+  "failed": 0,
+  "results": [
+    {
+      "section": "1. 账号与角色",
+      "check": "wangjh 能登录",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "wangjh 的系统角色与项目角色符合规划",
+      "passed": true,
+      "detail": "pi {'PRJDB2980': 'owner', 'PRJDB3559': 'owner', 'PRJNA392312': 'owner'}"
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "limin 能登录",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "limin 的系统角色与项目角色符合规划",
+      "passed": true,
+      "detail": "member {'PRJDB3559': 'owner', 'PRJNA392312': 'viewer'}"
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "zhangyu 能登录",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "zhangyu 的系统角色与项目角色符合规划",
+      "passed": true,
+      "detail": "member {'PRJDB3559': 'viewer', 'PRJNA392312': 'owner'}"
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "chenxiao 能登录",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "chenxiao 的系统角色与项目角色符合规划",
+      "passed": true,
+      "detail": "admin {'PRJDB2980': 'maintainer', 'PRJDB3559': 'maintainer', 'PRJNA392312': 'maintainer'}"
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "zhouting 能登录",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "zhouting 的系统角色与项目角色符合规划",
+      "passed": true,
+      "detail": "member {'PRJDB2980': 'maintainer', 'PRJDB3559': 'maintainer', 'PRJNA392312': 'maintainer'}"
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "liuyang 能登录",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "liuyang 的系统角色与项目角色符合规划",
+      "passed": true,
+      "detail": "member {'PRJDB3559': 'viewer'}"
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "zhaolei 能登录",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "zhaolei 的系统角色与项目角色符合规划",
+      "passed": true,
+      "detail": "member {'PRJDB2980': 'viewer'}"
+    },
+    {
+      "section": "1. 账号与角色",
+      "check": "错误密码被拒绝（401）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "wangjh 打开 PRJDB2980 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "wangjh 打开 PRJDB3559 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "wangjh 打开 PRJNA392312 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "limin 打开 PRJDB2980 → 403",
+      "passed": true,
+      "detail": "403"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "limin 打开 PRJDB3559 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "limin 打开 PRJNA392312 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "zhangyu 打开 PRJDB2980 → 403",
+      "passed": true,
+      "detail": "403"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "zhangyu 打开 PRJDB3559 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "zhangyu 打开 PRJNA392312 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "chenxiao 打开 PRJDB2980 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "chenxiao 打开 PRJDB3559 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "chenxiao 打开 PRJNA392312 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "zhouting 打开 PRJDB2980 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "zhouting 打开 PRJDB3559 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "zhouting 打开 PRJNA392312 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "liuyang 打开 PRJDB2980 → 403",
+      "passed": true,
+      "detail": "403"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "liuyang 打开 PRJDB3559 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "liuyang 打开 PRJNA392312 → 403",
+      "passed": true,
+      "detail": "403"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "zhaolei 打开 PRJDB2980 → 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "zhaolei 打开 PRJDB3559 → 403",
+      "passed": true,
+      "detail": "403"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "zhaolei 打开 PRJNA392312 → 403",
+      "passed": true,
+      "detail": "403"
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "非管理员不能打开用户管理（403 ADMIN_REQUIRED）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "非负责人不能查看账号目录（403 OWNER_REQUIRED）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "2. 按角色的访问权限",
+      "check": "查看者不能上传（403 MAINTAINER_REQUIRED）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "接受 valid/alignments.bam",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "接受 valid/alignments.sam",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "接受 valid/counts.csv",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "接受 valid/counts.tsv",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "接受 valid/genes.gtf",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "接受 valid/reads_good.fastq",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "接受 valid/reads_good.fastq.gz",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "接受 valid/reads_lowq.fastq.gz",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "接受 valid/reference.fa",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "接受 valid/reference.fa.gz",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "接受 valid/targets.bed",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "接受 valid/variants.vcf",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "接受 valid/variants.vcf.gz",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/alignments.bam.gz（BAM 本身已压缩，不能再加 .gz）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/bam_plain_text.bam（扩展名是 .bam，内容是 SAM 文本，不是 BGZF）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/bam_truncated.bam（BAM 只保留前一半字节）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/bed_start_after_end.bed（第 1 行：start 大于 end）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/counts_ragged.tsv（第 3 行：列数 6 与表头 5 列不一致）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/empty.fastq（空文件）",
+      "passed": true,
+      "detail": "400 EMPTY_FILE"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/fasta_no_header.fa（第 1 行：FASTA 没有 > 序列头）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/fastq_bad_base.fastq（第 2 行：序列含非核苷酸字符 X、Z）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/fastq_broken_gzip.fastq.gz（gzip 数据被截断）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/fastq_no_at.fastq（第 1 行：记录头没有以 @ 开头）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/fastq_no_plus.fastq（第 3 行：分隔行没有以 + 开头）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/fastq_not_gzip.fastq.gz（扩展名是 .gz，内容却是普通文本）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/fastq_qual_length.fastq（第 4 行：质量串比序列短 5 个字符）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/fastq_truncated_record.fastq（最后一条记录只有 3 行）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/gtf_eight_columns.gtf（第 1 行：只有 8 列）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/notes.docx（不支持的扩展名 .docx）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/sam_bad_cigar.sam（第一条比对：CIGAR 含非法操作符 Q）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/vcf_bad_pos.vcf（第 5 行：POS 不是正整数）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/vcf_column_count.vcf（第 5 行：列数 7 与表头 8 列不一致）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "拒绝 invalid/vcf_no_fileformat.vcf（第 1 行：缺少 ##fileformat）",
+      "passed": true,
+      "detail": "400 INVALID_FILE_FORMAT"
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "同一内容第二次上传被拒绝（409 DUPLICATE_UPLOAD，按 SHA-256 判重）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "文件名含空格被拒绝（400 INVALID_FILE_NAME）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "3. 文件上传与格式校验（testdata/manifest.csv）",
+      "check": "超过 20 MiB 的文件被拒绝（413，或服务器在接收中途断开）",
+      "passed": true,
+      "detail": "413 FILE_TOO_LARGE"
+    },
+    {
+      "section": "4. 内置流程真实执行",
+      "check": "fastq-qc 处理高质量读段：成功，Q30 判定通过",
+      "passed": true,
+      "detail": "Q30 100%"
+    },
+    {
+      "section": "4. 内置流程真实执行",
+      "check": "输出文件已登记并带 SHA-256",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "4. 内置流程真实执行",
+      "check": "fastq-qc 处理低质量读段：流程成功，但 Q30 判定未通过",
+      "passed": true,
+      "detail": "Q30 0%"
+    },
+    {
+      "section": "4. 内置流程真实执行",
+      "check": "vcf-stats：8 条变异，QUAL 达标比例 75%",
+      "passed": true,
+      "detail": "{'variant_records': 8, 'qual_pass_rate': 75, 'ti_tv_ratio': 1}"
+    },
+    {
+      "section": "4. 内置流程真实执行",
+      "check": "count-summary：成功并给出最小文库大小",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "4. 内置流程真实执行",
+      "check": "已执行的运行不能再执行（409）",
+      "passed": true,
+      "detail": "INVALID_STATE_TRANSITION"
+    },
+    {
+      "section": "4. 内置流程真实执行",
+      "check": "fastq-qc 不接受 VCF 输入（400）",
+      "passed": true,
+      "detail": "INVALID_RUN_INPUT"
+    },
+    {
+      "section": "4. 内置流程真实执行",
+      "check": "查看者不能执行流程（403）",
+      "passed": true,
+      "detail": "MAINTAINER_REQUIRED"
+    },
+    {
+      "section": "4. 内置流程真实执行",
+      "check": "教学模拟运行不能执行（409 NOT_EXECUTABLE）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "5. 审核只能由项目负责人完成",
+      "check": "维护者审核被拒绝（403 OWNER_REQUIRED）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "5. 审核只能由项目负责人完成",
+      "check": "结果出现在负责人李敏的“待我审核”中",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "5. 审核只能由项目负责人完成",
+      "check": "负责人审核通过",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "5. 审核只能由项目负责人完成",
+      "check": "审核结论不能覆盖（409）",
+      "passed": true,
+      "detail": "RUN_ALREADY_REVIEWED"
+    },
+    {
+      "section": "5. 审核只能由项目负责人完成",
+      "check": "PI 拒绝低质量结果并写明原因",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "PI 不是管理员，不能建账号（403）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "管理员陈晓为访问学者何晴创建账号",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "新账号能登录",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "新账号尚未加入任何项目（403）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "负责人李敏把新账号加入 PRJDB3559（查看者）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "加入后能打开项目",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "查看者仍不能上传（403）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "负责人把新账号升为维护者",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "升为维护者后可以上传",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "李敏在 PRJNA392312 只是查看者，不能管理那里的成员（403）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "项目唯一的负责人不能被移除（409 LAST_OWNER）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "管理员停用新账号",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "停用后不能登录（401）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6. 账号与项目成员管理",
+      "check": "管理员不能停用自己（409）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6b. 课题组长新建项目",
+      "check": "PI 王建华新建项目，获得 LAB 编号",
+      "passed": true,
+      "detail": "LAB-2026-002"
+    },
+    {
+      "section": "6b. 课题组长新建项目",
+      "check": "新建者自动成为项目负责人",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6b. 课题组长新建项目",
+      "check": "选中的 3 个样本已加入新项目",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6b. 课题组长新建项目",
+      "check": "其他人在被加入前看不到新项目（403）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6b. 课题组长新建项目",
+      "check": "王建华把李敏设为新项目的共同负责人",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6b. 课题组长新建项目",
+      "check": "李敏不负责 PRJDB2980，不能把那里的样本加进来（403）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6b. 课题组长新建项目",
+      "check": "zhouting 不是课题组长或管理员，不能新建项目（403）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6b. 课题组长新建项目",
+      "check": "limin 不是课题组长或管理员，不能新建项目（403）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "6b. 课题组长新建项目",
+      "check": "liuyang 不是课题组长或管理员，不能新建项目（403）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "7. 跨项目隔离",
+      "check": "合作者赵磊看不到 PRJDB3559 的运行（403）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "7. 跨项目隔离",
+      "check": "也不能预览该项目的文件（403）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "7. 跨项目隔离",
+      "check": "同项目的查看者可以预览（200）",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "note": "Passwords are read from the environment or generated and are not recorded."
+}

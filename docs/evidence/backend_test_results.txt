@@ -1,0 +1,147 @@
+# Environment: Linux x86_64, Python 3.13.18, PostgreSQL 16.15; run at 2026-12-16T13:45:37Z
+........................................................................ [ 51%]
+.....................................................................    [100%]
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_api.py::test_health_and_login
+PASSED tests/test_api.py::test_invalid_login_and_missing_token
+PASSED tests/test_api.py::test_project_membership_scope
+PASSED tests/test_api.py::test_sample_filter_pagination_and_empty_result
+PASSED tests/test_api.py::test_invalid_page_and_qc_filter
+PASSED tests/test_api.py::test_sample_detail_libraries_and_files
+PASSED tests/test_api.py::test_outsider_cannot_view_restricted_records
+PASSED tests/test_api.py::test_viewer_cannot_write
+PASSED tests/test_api.py::test_provenance_contains_sample_workflow_inputs_outputs
+PASSED tests/test_api.py::test_run_list_filters
+PASSED tests/test_api.py::test_remote_download_rejected_and_local_download_controlled
+PASSED tests/test_database.py::test_used_workflow_version_cannot_be_rewritten
+PASSED tests/test_database.py::test_database_rejects_success_without_required_output
+PASSED tests/test_database.py::test_status_event_is_append_only
+PASSED tests/test_database.py::test_qc_measurement_requires_exactly_one_target
+PASSED tests/test_database.py::test_snapshot_reimport_is_idempotent
+PASSED tests/test_database.py::test_real_and_simulated_records_are_explicit
+PASSED tests/test_database.py::test_failed_run_requires_nonblank_reason_at_database_level
+PASSED tests/test_database.py::test_terminal_run_output_cannot_be_added_by_direct_sql
+PASSED tests/test_demo_cases.py::test_retry_chain_keeps_every_failed_attempt
+PASSED tests/test_demo_cases.py::test_review_cases
+PASSED tests/test_demo_cases.py::test_viewer_sees_only_cases_of_own_project
+PASSED tests/test_demo_cases.py::test_extra_qc_metrics_have_units_and_warning_state
+PASSED tests/test_integrity.py::test_every_ena_fastq_points_at_its_sequencing_run
+PASSED tests/test_integrity.py::test_file_cannot_be_tied_to_another_samples_run
+PASSED tests/test_integrity.py::test_a_failure_is_retried_once_and_names_continue_the_chain
+PASSED tests/test_integrity.py::test_database_refuses_a_second_retry
+PASSED tests/test_integrity.py::test_database_checks_output_roles_against_the_definition
+PASSED tests/test_integrity.py::test_sample_verdict_must_match_latest_measurement
+PASSED tests/test_integrity.py::test_runtime_account_cannot_rewrite_history[DELETE FROM status_event WHERE status_event_id = 1]
+PASSED tests/test_integrity.py::test_runtime_account_cannot_rewrite_history[DELETE FROM analysis_run WHERE analysis_run_id = 1]
+PASSED tests/test_integrity.py::test_runtime_account_cannot_rewrite_history[UPDATE analysis_run SET parameters = '{}'::jsonb WHERE analysis_run_id = 1]
+PASSED tests/test_integrity.py::test_runtime_account_cannot_rewrite_history[UPDATE data_file SET checksum_value = NULL, checksum_algorithm = NULL WHERE file_id = 1]
+PASSED tests/test_integrity.py::test_runtime_account_cannot_rewrite_history[DELETE FROM qc_measurement WHERE qc_measurement_id = 1]
+PASSED tests/test_integrity.py::test_runtime_account_cannot_rewrite_history[UPDATE sample SET scientific_name = 'x' WHERE sample_id = 1]
+PASSED tests/test_integrity.py::test_runtime_account_cannot_rewrite_history[DELETE FROM import_batch]
+PASSED tests/test_integrity.py::test_runtime_account_cannot_rewrite_history[UPDATE workflow_version SET version = 'x']
+PASSED tests/test_lab_projects.py::test_pi_creates_project_and_becomes_owner
+PASSED tests/test_lab_projects.py::test_accessions_are_sequential
+PASSED tests/test_lab_projects.py::test_members_without_pi_role_cannot_create[technician_headers]
+PASSED tests/test_lab_projects.py::test_members_without_pi_role_cannot_create[lead_headers]
+PASSED tests/test_lab_projects.py::test_members_without_pi_role_cannot_create[viewer_headers]
+PASSED tests/test_lab_projects.py::test_create_validates_input[payload0]
+PASSED tests/test_lab_projects.py::test_create_validates_input[payload1]
+PASSED tests/test_lab_projects.py::test_create_validates_input[payload2]
+PASSED tests/test_lab_projects.py::test_create_validates_input[payload3]
+PASSED tests/test_lab_projects.py::test_create_validates_input[payload4]
+PASSED tests/test_lab_projects.py::test_create_validates_input[payload5]
+PASSED tests/test_lab_projects.py::test_create_validates_input[payload6]
+PASSED tests/test_lab_projects.py::test_only_samples_the_creator_owns_can_be_shared
+PASSED tests/test_lab_projects.py::test_owner_adds_samples_later_and_repeats_are_ignored
+PASSED tests/test_lab_projects.py::test_admin_can_grant_pi_role
+PASSED tests/test_lab_projects.py::test_admin_cannot_demote_self_to_pi
+PASSED tests/test_lab_projects.py::test_database_rejects_inconsistent_lab_projects
+PASSED tests/test_review_fixes.py::test_missing_parameters_is_400_not_500
+PASSED tests/test_review_fixes.py::test_qc_rejects_non_finite_value
+PASSED tests/test_review_fixes.py::test_dates_are_rfc3339_and_numbers_are_numbers
+PASSED tests/test_review_fixes.py::test_sample_detail_includes_relation_counts
+PASSED tests/test_roles_admin.py::test_me_reports_system_role_and_memberships
+PASSED tests/test_roles_admin.py::test_only_admin_can_list_and_create_users
+PASSED tests/test_roles_admin.py::test_create_user_validation[payload0-INVALID_USERNAME]
+PASSED tests/test_roles_admin.py::test_create_user_validation[payload1-INVALID_PASSWORD]
+PASSED tests/test_roles_admin.py::test_create_user_validation[payload2-INVALID_PARAMETER]
+PASSED tests/test_roles_admin.py::test_duplicate_username_is_conflict
+PASSED tests/test_roles_admin.py::test_deactivate_and_reset_password
+PASSED tests/test_roles_admin.py::test_admin_cannot_lock_out_the_system
+PASSED tests/test_roles_admin.py::test_admin_assigns_project_roles_and_access_follows
+PASSED tests/test_roles_admin.py::test_owner_manages_only_own_project
+PASSED tests/test_roles_admin.py::test_project_keeps_at_least_one_owner
+PASSED tests/test_roles_admin.py::test_last_owner_trigger_holds_in_database
+PASSED tests/test_roles_admin.py::test_review_queue_lists_only_owned_pending_results
+PASSED tests/test_run_management.py::test_create_run_and_duplicate_label
+PASSED tests/test_run_management.py::test_invalid_parameters_create_nothing
+PASSED tests/test_run_management.py::test_input_must_belong_to_sample
+PASSED tests/test_run_management.py::test_start_and_fail_transition_history
+PASSED tests/test_run_management.py::test_retry_preserves_failed_parent
+PASSED tests/test_run_management.py::test_cannot_retry_running
+PASSED tests/test_testdata_manifest.py::test_manifest_lists_every_file
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[valid/alignments.bam]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[valid/alignments.sam]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[valid/counts.csv]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[valid/counts.tsv]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[valid/genes.gtf]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[valid/reads_good.fastq]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[valid/reads_good.fastq.gz]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[valid/reads_lowq.fastq.gz]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[valid/reference.fa]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[valid/reference.fa.gz]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[valid/targets.bed]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[valid/variants.vcf]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[valid/variants.vcf.gz]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/alignments.bam.gz]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/bam_plain_text.bam]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/bam_truncated.bam]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/bed_start_after_end.bed]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/counts_ragged.tsv]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/empty.fastq]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/fasta_no_header.fa]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/fastq_bad_base.fastq]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/fastq_broken_gzip.fastq.gz]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/fastq_no_at.fastq]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/fastq_no_plus.fastq]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/fastq_not_gzip.fastq.gz]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/fastq_qual_length.fastq]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/fastq_truncated_record.fastq]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/gtf_eight_columns.gtf]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/notes.docx]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/sam_bad_cigar.sam]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/vcf_bad_pos.vcf]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/vcf_column_count.vcf]
+PASSED tests/test_testdata_manifest.py::test_upload_outcome_matches_manifest[invalid/vcf_no_fileformat.vcf]
+PASSED tests/test_transactions.py::test_successful_completion_is_traceable
+PASSED tests/test_transactions.py::test_missing_staged_output_leaves_run_running
+PASSED tests/test_transactions.py::test_second_output_conflict_rolls_back_first_output
+PASSED tests/test_transactions.py::test_repeated_completion_conflict_does_not_duplicate
+PASSED tests/test_transactions.py::test_concurrent_completion_has_one_winner
+PASSED tests/test_transactions.py::test_completion_follows_declared_output_roles_and_safe_name
+PASSED tests/test_transactions.py::test_review_is_owner_only_and_not_overwritable
+PASSED tests/test_uploads_pipelines.py::test_valid_upload_is_registered_with_format_check
+PASSED tests/test_uploads_pipelines.py::test_invalid_files_are_rejected_and_leave_nothing_behind[broken.fastq-@r1\nACGT\n+\nII\n-\u957f\u5ea6]
+PASSED tests/test_uploads_pipelines.py::test_invalid_files_are_rejected_and_leave_nothing_behind[broken.vcf-chr1\t100\t.\tA\tG\t50\tPASS\t.\n-VCF]
+PASSED tests/test_uploads_pipelines.py::test_invalid_files_are_rejected_and_leave_nothing_behind[broken.bed-chr1\t200\t100\n-BED]
+PASSED tests/test_uploads_pipelines.py::test_invalid_files_are_rejected_and_leave_nothing_behind[fake.bam-not a bam file at all-BAM]
+PASSED tests/test_uploads_pipelines.py::test_invalid_files_are_rejected_and_leave_nothing_behind[notes.docx-PK\x03\x04-\u683c\u5f0f]
+PASSED tests/test_uploads_pipelines.py::test_duplicate_upload_is_conflict
+PASSED tests/test_uploads_pipelines.py::test_viewer_and_outsider_cannot_upload
+PASSED tests/test_uploads_pipelines.py::test_upload_size_limit
+PASSED tests/test_uploads_pipelines.py::test_sample_must_belong_to_project
+PASSED tests/test_uploads_pipelines.py::test_fastq_qc_pipeline_executes_and_registers_outputs
+PASSED tests/test_uploads_pipelines.py::test_low_quality_reads_fail_the_q30_metric
+PASSED tests/test_uploads_pipelines.py::test_builtin_pipeline_rejects_wrong_input_format
+PASSED tests/test_uploads_pipelines.py::test_teaching_simulation_runs_are_not_executable
+PASSED tests/test_uploads_pipelines.py::test_viewer_cannot_execute
+PASSED tests/test_uploads_pipelines.py::test_concurrent_execute_runs_once
+PASSED tests/test_uploads_pipelines.py::test_pipeline_failure_is_recorded_as_failed_run
+PASSED tests/test_uploads_pipelines.py::test_seeded_pipeline_runs
+PASSED tests/test_uploads_pipelines.py::test_preview_text_gzip_and_bam
+PASSED tests/test_uploads_pipelines.py::test_lab_members_are_scoped_to_shared_projects
+PASSED tests/test_uploads_pipelines.py::test_upload_metadata_constraints_hold_in_database
+PASSED tests/test_uploads_pipelines.py::test_run_origin_must_match_workflow_origin
+PASSED tests/test_uploads_pipelines.py::test_same_content_under_another_name_is_duplicate
+141 passed in 5.09s

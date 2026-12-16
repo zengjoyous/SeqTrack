@@ -1,0 +1,162 @@
+{
+  "generated_at": "2026-12-16T13:44:42.932186+00:00",
+  "database": "seqtrack_p08_scale",
+  "postgresql": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+  "note": "Synthetic rows in a throwaway database; each timing is the median of 5 EXPLAIN ANALYZE runs after one warm-up. Indexes are dropped inside a transaction that is rolled back.",
+  "row_counts": {
+    "project": 40,
+    "sample": 40000,
+    "project_sample": 40000,
+    "analysis_run": 400000,
+    "status_event": 400000
+  },
+  "queries": {
+    "samples_in_project": {
+      "label": "项目内按物种和质控筛选样本（P01）",
+      "current_indexes": {
+        "median_ms": 0.929,
+        "runs_ms": [
+          0.952,
+          0.929,
+          0.961,
+          0.927,
+          0.911
+        ],
+        "nodes": [
+          "Sort",
+          "Nested Loop",
+          "Nested Loop",
+          "Seq Scan",
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan (project_sample_pkey)",
+          "Index Scan (sample_pkey)"
+        ],
+        "rows": 150,
+        "shared_hit": 3014,
+        "shared_read": 0
+      },
+      "comparison": null,
+      "ratio": null
+    },
+    "recent_runs_in_project": {
+      "label": "项目运行列表第一页（不筛选状态）",
+      "current_indexes": {
+        "median_ms": 0.013,
+        "runs_ms": [
+          0.018,
+          0.013,
+          0.013,
+          0.012,
+          0.013
+        ],
+        "nodes": [
+          "Limit",
+          "Index Scan (idx_analysis_project_recent)"
+        ],
+        "rows": 20,
+        "shared_hit": 23,
+        "shared_read": 0
+      },
+      "comparison": {
+        "label": "迁移 007 之前的索引 (project_id, status, created_at DESC)",
+        "median_ms": 2.626,
+        "runs_ms": [
+          2.916,
+          2.932,
+          2.626,
+          2.535,
+          2.506
+        ],
+        "nodes": [
+          "Limit",
+          "Sort",
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan (idx_analysis_review)"
+        ],
+        "rows": 20,
+        "shared_hit": 238,
+        "shared_read": 0
+      },
+      "ratio": 202.0
+    },
+    "failed_runs_in_project": {
+      "label": "项目内最近 20 条失败运行（P02）",
+      "current_indexes": {
+        "median_ms": 0.027,
+        "runs_ms": [
+          0.033,
+          0.029,
+          0.027,
+          0.026,
+          0.026
+        ],
+        "nodes": [
+          "Limit",
+          "Index Scan (idx_analysis_project_recent)"
+        ],
+        "rows": 20,
+        "shared_hit": 97,
+        "shared_read": 0
+      },
+      "comparison": {
+        "label": "迁移 007 之前的索引 (project_id, status, created_at DESC)",
+        "median_ms": 0.021,
+        "runs_ms": [
+          0.031,
+          0.023,
+          0.021,
+          0.021,
+          0.019
+        ],
+        "nodes": [
+          "Limit",
+          "Incremental Sort",
+          "Index Scan (idx_analysis_project_status)"
+        ],
+        "rows": 20,
+        "shared_hit": 24,
+        "shared_read": 0
+      },
+      "ratio": 0.8
+    },
+    "run_timeline": {
+      "label": "一次运行的状态时间线",
+      "current_indexes": {
+        "median_ms": 0.004,
+        "runs_ms": [
+          0.008,
+          0.005,
+          0.004,
+          0.004,
+          0.004
+        ],
+        "nodes": [
+          "Index Scan (idx_status_event_run)"
+        ],
+        "rows": 1,
+        "shared_hit": 4,
+        "shared_read": 0
+      },
+      "comparison": {
+        "label": "去掉 idx_status_event_run",
+        "median_ms": 14.258,
+        "runs_ms": [
+          14.912,
+          14.258,
+          14.121,
+          13.735,
+          14.356
+        ],
+        "nodes": [
+          "Sort",
+          "Gather",
+          "Seq Scan"
+        ],
+        "rows": 1,
+        "shared_hit": 3334,
+        "shared_read": 0
+      },
+      "ratio": 3564.5
+    }
+  }
+}

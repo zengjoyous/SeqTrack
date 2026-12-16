@@ -1,0 +1,59 @@
+{
+  "generated_at": "2026-11-28T12:12:03.541290+00:00",
+  "method": "Create a previously absent seqtrack_p08_rebuild database, apply all migrations, import the bundled snapshot, seed demo data, query with both administrator and seqtrack_app, then drop only the temporary rebuild database",
+  "temporary_database": "seqtrack_p08_rebuild",
+  "initial_import": {
+    "import_batch_id": 1,
+    "input": 48,
+    "inserted": 48,
+    "duplicates": 0,
+    "updated": 0,
+    "rejected": 0
+  },
+  "restricted_runtime_role_read_succeeded": true,
+  "manifest_sha256": "d98f0e1f9434f51ca33041adc5c39024e7167b8e3797927f79db4ddfdacd1637",
+  "raw_sha256": "2d664f576c0ce4eb688c467c9eae31a9733be2b1b37569b37f50a70cae13c72d",
+  "subset_sha256": "ce1126bed5c8cf5c9271d8bd8ff9233785374200f2675cd60ab425e338889321",
+  "checks_passed": true,
+  "result": {
+    "table_counts": {
+      "app_user": 3,
+      "project": 3,
+      "project_membership": 5,
+      "sample": 36,
+      "project_sample": 36,
+      "library_prep": 48,
+      "sequencing_run": 48,
+      "data_file": 63,
+      "file_sample": 63,
+      "workflow_version": 3,
+      "analysis_run": 12,
+      "run_input": 16,
+      "run_output": 3,
+      "status_event": 27,
+      "qc_measurement": 32,
+      "import_batch": 1,
+      "import_rejection": 0,
+      "schema_migrations": 3
+    },
+    "failed_run_example": {
+      "analysis_run_id": 2,
+      "accession": "PRJDB3559",
+      "run_label": "DEMO-PRJDB3559-failed",
+      "failure_reason": "教学模拟：输入质量未达到流程阈值",
+      "latest_event_note": "教学模拟：输入质量未达到流程阈值"
+    },
+    "successful_output_example": {
+      "analysis_run_id": 1,
+      "accession": "PRJDB3559",
+      "external_accession": "SAMD00026859",
+      "workflow_name": "variant-call",
+      "version": "1.1.0",
+      "status": "succeeded",
+      "file_name": "demo_variant_call.vcf",
+      "checksum_algorithm": "SHA256",
+      "checksum_value": "5b139149c7d36a851ce8c1fe94a6553f2b304923a7b6996673819ea5d71cac6d",
+      "record_origin": "teaching_simulation"
+    }
+  }
+}

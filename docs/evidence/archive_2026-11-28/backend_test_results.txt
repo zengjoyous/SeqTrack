@@ -1,0 +1,36 @@
+................................                                         [100%]
+=================================== PASSES ====================================
+=========================== short test summary info ===========================
+PASSED tests/test_api.py::test_health_and_login
+PASSED tests/test_api.py::test_invalid_login_and_missing_token
+PASSED tests/test_api.py::test_project_membership_scope
+PASSED tests/test_api.py::test_sample_filter_pagination_and_empty_result
+PASSED tests/test_api.py::test_invalid_page_and_qc_filter
+PASSED tests/test_api.py::test_sample_detail_libraries_and_files
+PASSED tests/test_api.py::test_outsider_cannot_view_restricted_records
+PASSED tests/test_api.py::test_viewer_cannot_write
+PASSED tests/test_api.py::test_provenance_contains_sample_workflow_inputs_outputs
+PASSED tests/test_api.py::test_run_list_filters
+PASSED tests/test_api.py::test_remote_download_rejected_and_local_download_controlled
+PASSED tests/test_database.py::test_used_workflow_version_cannot_be_rewritten
+PASSED tests/test_database.py::test_database_rejects_success_without_required_output
+PASSED tests/test_database.py::test_status_event_is_append_only
+PASSED tests/test_database.py::test_qc_measurement_requires_exactly_one_target
+PASSED tests/test_database.py::test_snapshot_reimport_is_idempotent
+PASSED tests/test_database.py::test_real_and_simulated_records_are_explicit
+PASSED tests/test_database.py::test_failed_run_requires_nonblank_reason_at_database_level
+PASSED tests/test_database.py::test_terminal_run_output_cannot_be_added_by_direct_sql
+PASSED tests/test_run_management.py::test_create_run_and_duplicate_label
+PASSED tests/test_run_management.py::test_invalid_parameters_create_nothing
+PASSED tests/test_run_management.py::test_input_must_belong_to_sample
+PASSED tests/test_run_management.py::test_start_and_fail_transition_history
+PASSED tests/test_run_management.py::test_retry_preserves_failed_parent
+PASSED tests/test_run_management.py::test_cannot_retry_running
+PASSED tests/test_transactions.py::test_successful_completion_is_traceable
+PASSED tests/test_transactions.py::test_missing_staged_output_leaves_run_running
+PASSED tests/test_transactions.py::test_second_output_conflict_rolls_back_first_output
+PASSED tests/test_transactions.py::test_repeated_completion_conflict_does_not_duplicate
+PASSED tests/test_transactions.py::test_concurrent_completion_has_one_winner
+PASSED tests/test_transactions.py::test_completion_requires_one_required_output_and_safe_name
+PASSED tests/test_transactions.py::test_review_is_maintainer_only_and_not_overwritable
+32 passed in 8.17s

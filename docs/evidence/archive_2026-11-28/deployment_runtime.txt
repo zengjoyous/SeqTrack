@@ -1,0 +1,30 @@
+2026-11-28 actual Compose deployment record
+
+1. Initial pull attempt
+Command scope: docker compose -p seqtrack-p08 --env-file .env up --build -d
+Docker engine 29.0.1 was reachable. The first attempt stopped before building because the configured USTC registry mirror could not be resolved through DNS. The other configured Tencent and 163 mirrors also had no DNS records in this environment, and no required base images were initially cached.
+
+2. Base-image resolution
+The same four Docker Official Images and tags were found in the AWS Public ECR docker/library namespace:
+- postgres:17.11-alpine
+- python:3.12-slim
+- node:24-alpine
+- nginx:1.29-alpine
+All four pulls and local standard-name tags completed successfully. No Docker daemon, registry-mirror, proxy or DNS configuration was changed, and the project Compose/Dockerfiles retain their standard image names.
+
+3. First build/start and application-configuration fix
+The frontend, backend and init images built successfully. PostgreSQL became healthy and init exited 0 after importing 48 records. The first backend container was unhealthy because env_file retained the host-development DATABASE_URL, so it attempted to connect to 127.0.0.1 inside the container. compose.yaml now explicitly clears DATABASE_URL, ADMIN_DATABASE_URL, POSTGRES_PASSWORD and PGPASSWORD for the backend, allowing the split APP_DB_* settings to select the db service and keeping administrator credentials out of the runtime container. Backend recreation then became healthy and Nginx started.
+
+4. Final runtime checks
+docs/evidence/deployment_validation.json records the reachable engine and running db/backend/frontend services.
+docs/evidence/compose_runtime_results.json records actual successful checks for:
+- db, backend and frontend Docker health;
+- GET /healthz = 200 text/plain;
+- GET /api/v1/health = 200 application/json;
+- GET /projects/1 = 200 text/html through the SPA fallback;
+- unknown API paths = 404 application/json, not SPA HTML;
+- an initialization rerun with exit code 0 and unchanged project/sample/analysis/event/output counts;
+- a non-root backend and no administrator password/connection variable in the backend container;
+- restart of db/backend/frontend with all measured persistent counts unchanged.
+
+Final Compose status: db healthy, backend healthy, frontend healthy, init Exited (0), frontend published on host port 8080. This is a local teaching deployment, not a production or external service.

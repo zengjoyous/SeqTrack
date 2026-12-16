@@ -1,0 +1,114 @@
+{
+  "generated_at": "2026-12-16T13:46:03.707402+00:00",
+  "source_database": "seqtrack_p08",
+  "temporary_restore_database": "seqtrack_p08_recovery",
+  "method": "pg_dump custom format; pg_restore --single-transaction --exit-on-error --no-owner --no-privileges into a newly created isolated database; compare before dropping only that temporary database",
+  "archive": {
+    "file_name": "seqtrack_p08_20261216T134603Z.dump",
+    "size_bytes": 105418,
+    "sha256": "894270a1087574a93fa4ee2153a419cc16a1540217ec0eca3d1ba1dc0052bddb",
+    "directory_listing_validated": true
+  },
+  "file_archive": {
+    "file_name": "seqtrack_p08_20261216T134603Z.files.tar.gz",
+    "size_bytes": 300803,
+    "files_in_archive": 41,
+    "registered_local_files": 36,
+    "sha256_verified": 36
+  },
+  "source_unchanged_by_restore": true,
+  "restoration_matches_source": true,
+  "before": {
+    "table_counts": {
+      "app_user": 7,
+      "project": 3,
+      "project_membership": 15,
+      "sample": 36,
+      "project_sample": 36,
+      "library_prep": 48,
+      "sequencing_run": 48,
+      "data_file": 96,
+      "file_sample": 102,
+      "workflow_version": 6,
+      "analysis_run": 29,
+      "run_input": 37,
+      "run_output": 24,
+      "status_event": 76,
+      "qc_measurement": 113,
+      "import_batch": 1,
+      "import_rejection": 0,
+      "schema_migrations": 7
+    },
+    "failed_run_example": {
+      "analysis_run_id": 2,
+      "accession": "PRJDB3559",
+      "run_label": "DEMO-PRJDB3559-failed",
+      "failure_reason": "教学模拟：输入质量未达到流程阈值",
+      "latest_event_note": "教学模拟：输入质量未达到流程阈值"
+    },
+    "successful_output_example": {
+      "analysis_run_id": 1,
+      "accession": "PRJDB3559",
+      "external_accession": "SAMD00026859",
+      "workflow_name": "variant-call",
+      "version": "1.1.0",
+      "status": "succeeded",
+      "file_name": "demo_variant_call.vcf",
+      "checksum_algorithm": "SHA256",
+      "checksum_value": "5b139149c7d36a851ce8c1fe94a6553f2b304923a7b6996673819ea5d71cac6d",
+      "record_origin": "teaching_simulation"
+    },
+    "pipeline_runs": {
+      "created": 1,
+      "succeeded": 5
+    },
+    "local_upload_files": 12
+  },
+  "after": {
+    "table_counts": {
+      "app_user": 7,
+      "project": 3,
+      "project_membership": 15,
+      "sample": 36,
+      "project_sample": 36,
+      "library_prep": 48,
+      "sequencing_run": 48,
+      "data_file": 96,
+      "file_sample": 102,
+      "workflow_version": 6,
+      "analysis_run": 29,
+      "run_input": 37,
+      "run_output": 24,
+      "status_event": 76,
+      "qc_measurement": 113,
+      "import_batch": 1,
+      "import_rejection": 0,
+      "schema_migrations": 7
+    },
+    "failed_run_example": {
+      "analysis_run_id": 2,
+      "accession": "PRJDB3559",
+      "run_label": "DEMO-PRJDB3559-failed",
+      "failure_reason": "教学模拟：输入质量未达到流程阈值",
+      "latest_event_note": "教学模拟：输入质量未达到流程阈值"
+    },
+    "successful_output_example": {
+      "analysis_run_id": 1,
+      "accession": "PRJDB3559",
+      "external_accession": "SAMD00026859",
+      "workflow_name": "variant-call",
+      "version": "1.1.0",
+      "status": "succeeded",
+      "file_name": "demo_variant_call.vcf",
+      "checksum_algorithm": "SHA256",
+      "checksum_value": "5b139149c7d36a851ce8c1fe94a6553f2b304923a7b6996673819ea5d71cac6d",
+      "record_origin": "teaching_simulation"
+    },
+    "pipeline_runs": {
+      "created": 1,
+      "succeeded": 5
+    },
+    "local_upload_files": 12
+  },
+  "scope_note": "Logical backup of the database plus a tar archive of uploads, results and staging; both are excluded from source archives. Rerun this script to reproduce them."
+}

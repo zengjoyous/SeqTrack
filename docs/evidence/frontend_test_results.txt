@@ -1,0 +1,10 @@
+# Environment: Node v22.23.5, run at 2026-12-16T13:45:19Z
+
+ RUN  v4.1.12 /home/claude/work/frontend
+
+
+ Test Files  2 passed (2)
+      Tests  16 passed (16)
+   Start at  07:45:26
+   Duration  505ms (transform 175ms, setup 0ms, import 259ms, tests 46ms, environment 0ms)
+

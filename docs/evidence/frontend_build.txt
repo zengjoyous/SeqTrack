@@ -1,0 +1,14 @@
+# Environment: Node v22.23.5, run at 2026-12-16T13:45:19Z
+
+> seqtrack-p08-frontend@1.0.0 build
+> vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 72 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.58 kB │ gzip:   0.40 kB
+dist/assets/index-DmuTTy2w.css   25.21 kB │ gzip:   5.87 kB
+dist/assets/index-C-fBYKcC.js   387.16 kB │ gzip: 120.31 kB
+✓ built in 1.46s
